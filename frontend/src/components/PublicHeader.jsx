@@ -20,9 +20,8 @@ export default function PublicHeader({ landing = false }) {
               <a className="public-nav-detail" href="#security">Privacy</a>
             </>
           )}
-          <Link to="/study">Study</Link>
-          {landing && <Link className="public-nav-signin" to={session ? "/risk-pilot" : "/login"}>
-            {session ? "Security" : "Sign in"}
+          {landing && <Link className="public-nav-signin" to={session ? "/app" : "/login"}>
+            {session ? "Open Cadence" : "Sign in"}
           </Link>}
         </nav>
       </div>

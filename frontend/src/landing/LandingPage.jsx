@@ -6,21 +6,21 @@ import PublicHeader from "../components/PublicHeader.jsx";
 const steps = [
 	{
 		index: "01",
-		title: "Bind a passkey",
+		title: "Create a passkey",
 		description:
-			"Sign in with your password and register a passkey. It acts as your root credential for profile resets and step-up verification.",
+			"Your device’s fingerprint, face, PIN or security key. Cadence asks for it only when something looks off.",
 	},
 	{
 		index: "02",
-		title: "Enroll your cadence",
+		title: "Write for two minutes",
 		description:
-			"Type and move your pointer inside the practice area. Cadence extracts timing intervals while discarding the characters you type.",
+			"Type and use your mouse as you normally do. Cadence learns your rhythm from timing alone, never from what you write.",
 	},
 	{
 		index: "03",
-		title: "Run adaptive checks",
+		title: "Work as usual",
 		description:
-			"Active windows are scored against your baseline. Sustained drift restricts sensitive workspace actions until you confirm with a passkey.",
+			"Cadence keeps checking in the background. If someone else takes over, or the session sits idle, it asks for your passkey.",
 	},
 ];
 
@@ -119,47 +119,47 @@ export default function LandingPage() {
 				>
 					<div className="landing-copy">
 						<p className="landing-scope">
-							Continuous authentication · Passkey step-up
+							Protection that lasts after sign-in
 						</p>
 
 						<h1 id="landing-title">
-							Verify the session, <em>not just the login.</em>
+							Your password opens the door. <em>Cadence notices who walks through.</em>
 						</h1>
 
 						<p className="landing-lede">
-							Cadence models keystroke timing and pointer dynamics during
-							opted-in sessions. When behavior drifts from your baseline, a
-							hardware passkey confirms it is still you.
+							If you step away from a signed-in computer, someone else can carry
+							on as you. Cadence learns the rhythm of your typing and mouse, and
+							asks for your passkey when the person at the keyboard doesn’t match.
 						</p>
 
 						<div className="public-actions">
 							<Link
 								className="public-button public-button-primary"
-								to={session ? "/risk-pilot" : "/register"}
+								to={session ? "/app" : "/register"}
 							>
-								{session ? "Open security workspace" : "Create account"}
+								{session ? "Open Cadence" : "Get started"}
 								<span aria-hidden="true">→</span>
 							</Link>
 							<a
 								className="public-button public-button-secondary"
 								href="#how-it-works"
 							>
-								Read architecture
+								How it works
 							</a>
 						</div>
 
-						<dl className="landing-metrics" aria-label="System guarantees">
+						<dl className="landing-metrics" aria-label="At a glance">
 							<div>
-								<dt>0 bytes</dt>
-								<dd>Typed text stored</dd>
+								<dt>No text</dt>
+								<dd>Only timing is used</dd>
 							</div>
 							<div>
-								<dt>WebAuthn</dt>
-								<dd>Passkey recovery</dd>
+								<dt>Passkey</dt>
+								<dd>The only way to unlock</dd>
 							</div>
 							<div>
-								<dt>Opt-in</dt>
-								<dd>Explicit capture</dd>
+								<dt>15 seconds</dt>
+								<dd>Between checks</dd>
 							</div>
 						</dl>
 					</div>
@@ -170,7 +170,7 @@ export default function LandingPage() {
 						onPointerMove={handlePointerMove}
 					>
 						<header className="capture-header">
-							<h2 id="capture-heading">Practice signal monitor</h2>
+							<h2 id="capture-heading">Try it: your timing, live</h2>
 							<span
 								className="capture-status"
 								data-stream={telemetry.activeStream}
@@ -254,8 +254,8 @@ export default function LandingPage() {
 							</div>
 
 							<p className="capture-footnote">
-								<strong>Discarded at capture:</strong> key characters, words,
-								and passwords never leave the input buffer.
+								<strong>Nothing you type is sent.</strong> This demo runs only in
+								your browser.
 							</p>
 						</div>
 					</aside>
@@ -268,8 +268,8 @@ export default function LandingPage() {
 				>
 					<div className="public-wrap">
 						<div className="section-head">
-							<span className="section-index">PROTOCOL</span>
-							<h2 id="workflow-heading">How Cadence operates</h2>
+							
+							<h2 id="workflow-heading">How it works</h2>
 						</div>
 
 						<ol className="landing-steps">
@@ -290,38 +290,36 @@ export default function LandingPage() {
 					aria-labelledby="privacy-heading"
 				>
 					<div className="detail-block">
-						<span className="section-index">GOVERNANCE</span>
-						<h2 id="privacy-heading">Profile control and lockout recovery</h2>
+						
+						<h2 id="privacy-heading">Your privacy, your control</h2>
 						<p>
-							Recording starts only when you launch a practice sample or toggle
-							workspace monitoring on. You can inspect, overwrite, or delete
-							your behavioral profile at any time after a passkey check.
+							Cadence uses when keys go down and up and how the pointer moves.
+							It never sees which keys you press, what you write, or anything
+							typed in a password field. You can teach it again or delete your
+							saved rhythm at any time.
 						</p>
 						<p>
-							In adaptive mode, sustained timing divergence locks high-risk
-							actions until you complete a local passkey prompt.
+							A mismatch never locks you out for good: your passkey always
+							unlocks the session, and one-time recovery codes cover a lost
+							passkey.
 						</p>
 					</div>
 
-					<div className="detail-block detail-block-study">
-						<span className="section-index">DATASET STUDY</span>
-						<h2 id="technology">Open participant benchmark</h2>
+					<div className="detail-block">
+						<h2 id="limits-heading">What it can and can’t do</h2>
 						<p>
-							Contribute timing sessions without registering an account.
-							Recordings stay inside browser storage until you inspect and
-							export the JSON bundle yourself.
+							Cadence is built to notice a different person using your
+							signed-in session. It is a second check, not a replacement for
+							your password, and it is still being evaluated with real users.
 						</p>
-						<Link className="public-text-link" to="/study">
-							Launch participant study <span aria-hidden="true">→</span>
-						</Link>
 					</div>
 				</section>
 			</main>
 
 			<footer className="public-footer">
 				<div className="public-wrap footer-row">
-					<span>Cadence · Behavioral Biometric Authentication</span>
-					<span>Timing vectors only · Zero keystroke content</span>
+					<span>Cadence · Continuous session protection</span>
+					<span>Timing only · Never what you type</span>
 				</div>
 			</footer>
 		</div>

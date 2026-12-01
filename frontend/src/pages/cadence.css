@@ -1,0 +1,28 @@
+/* Additions for the Cadence app screens. Tokens come from styles.css and cadence-app.css. */
+.cx-steps { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; list-style: none; padding: 0; margin: 0; color: var(--cadence-muted); }
+.cx-steps li { display: flex; align-items: center; gap: .45rem; }
+.cx-steps li[aria-current="step"] { color: var(--cadence-dark); font-weight: 600; }
+.cx-steps li[data-done] { color: var(--cadence-dark); }
+.cx-step-mark { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  border: 1px solid var(--cx-line-strong); font-size: .85rem; }
+.cx-steps li[data-done] .cx-step-mark { background: var(--cx-accent-soft); border-color: transparent; }
+.cx-field { display: grid; gap: .35rem; margin: .85rem 0; font-weight: 600; }
+.cx-field input, .cx-field textarea, .cx-field select { font: inherit; font-weight: 400; padding: .6rem .7rem;
+  border: 1px solid var(--cx-line-strong); border-radius: var(--cx-radius); background: #fff; width: 100%; box-sizing: border-box; }
+.cx-field textarea { resize: vertical; min-height: 9rem; }
+.cx-check { display: flex; gap: .55rem; align-items: center; margin: 1rem 0 .25rem; }
+.cx-codes code { font-size: 1.05rem; letter-spacing: .06em; }
+.cx-code-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .4rem 1rem; padding-left: 1.4rem; }
+.cx-teach-progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem 1.5rem; margin: .5rem 0 1rem; }
+.cx-teach-progress > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .6rem; }
+.cx-teach-progress progress { width: 100%; }
+.cx-recover { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--cadence-line); }
+.cx-fine { font-size: .9rem; color: var(--cadence-muted); }
+.cx-status--collecting .cx-status-dot, .cx-status--checking .cx-status-dot, .cx-status--ready .cx-status-dot {
+  background: var(--cadence-accent, #2f7d5b); }
+.cx-status--hidden .cx-status-dot, .cx-status--retrying .cx-status-dot { background: var(--cx-warn-line); }
+.cx-status-last[data-tone="warn"] { color: var(--cx-warn-ink); }
+.cx-recent-list { list-style: none; padding: 0; margin: 0; }
+.cx-recent-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--cadence-line); }
+.cx-research summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 36rem) { .cx-teach-progress > div { grid-template-columns: 4.5rem 1fr auto; } }

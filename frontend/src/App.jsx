@@ -1,34 +1,19 @@
 import { Component, lazy, Suspense, useEffect, useRef } from "react";
 import { getSessionNotice, useAuth } from "./auth.js";
-import { navigate, resolveRoute, useLocation } from "./router.jsx";
+import { navigate, useLocation } from "./router.jsx";
 import "./pages/cadence-app.css";
 
 const pages = {
 	landing: lazy(() => import("./landing/LandingPage.jsx")),
 	registration: lazy(() => import("./registration/RegistrationPage.jsx")),
 	login: lazy(() => import("./login/LoginPage.jsx")),
-	collector: lazy(() => import("./pages/CollectorPage.jsx")),
-	enrollment: lazy(() => import("./enrollment/EnrollmentPage.jsx")),
-	verification: lazy(() => import("./verification/VerificationPage.jsx")),
-	continuous: lazy(() => import("./continuous/ContinuousVerificationPage.jsx")),
-	study: lazy(() => import("./pages/BrowserStudyPage.jsx")),
-	riskPilot: lazy(() => import("./pages/BrowserRiskPage.jsx")),
+	app: lazy(() => import("./pages/CadencePage.jsx")),
 };
-const protectedRoutes = new Set([
-	"enrollment",
-	"verification",
-	"continuous",
-	"riskPilot",
-]);
+const protectedRoutes = new Set(["app"]);
 const pageTitles = {
 	registration: "Create an account",
 	login: "Sign in",
-	collector: "Legacy collector",
-	enrollment: "Lab enrollment",
-	verification: "Lab verification",
-	continuous: "Continuous lab",
-	study: "Participant study",
-	riskPilot: "My protection",
+	app: "Your session",
 };
 
 class PageBoundary extends Component {
@@ -42,8 +27,8 @@ class PageBoundary extends Component {
 			<main id="main-content" className="route-message" role="alert">
 				<h1>Something went wrong on this page</h1>
 				<p>
-					Reload to try again. Your account and saved rhythm are unaffected. Any
-					practice rounds or notes you hadn’t saved will need to be redone.
+					Reload to try again. Your account and saved rhythm are unaffected. Anything
+					you hadn’t saved will need to be redone.
 				</p>
 				<button
 					type="button"
@@ -76,22 +61,18 @@ export default function App() {
 	const session = useAuth();
 	const initialPath = useRef(pathname);
 	const requiresAuth = protectedRoutes.has(route);
-	const redirecting =
-		(requiresAuth && !session) || (route === "login" && session);
+	const accountPage = route === "login" || route === "registration";
+	const redirecting = (requiresAuth && !session) || (accountPage && session);
 
 	useEffect(() => {
 		if (requiresAuth && !session) {
 			navigate("/login", { replace: true, state: { returnTo: pathname } });
-		} else if (route === "login" && session) {
-			const returnTo = history.state?.returnTo;
-			navigate(
-				protectedRoutes.has(resolveRoute(returnTo)) ? returnTo : "/risk-pilot",
-				{ replace: true },
-			);
+		} else if (accountPage && session) {
+			navigate("/app", { replace: true });
 		} else if (route === null) {
 			navigate("/", { replace: true });
 		}
-	}, [requiresAuth, pathname, route, session]);
+	}, [requiresAuth, accountPage, pathname, route, session]);
 	useEffect(() => {
 		document.title =
 			"Cadence | " + (pageTitles[route] || "Continuous sign-in protection");

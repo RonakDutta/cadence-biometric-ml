@@ -4,13 +4,10 @@ const ROUTES = {
   "/": "landing",
   "/register": "registration",
   "/login": "login",
-  "/collector": "collector",
-  "/enrollment": "enrollment",
-  "/verification": "verification",
-  "/continuous": "continuous",
-  "/study": "study",
-  "/risk-pilot": "riskPilot",
-  "/dashboard": "riskPilot",
+  "/app": "app",
+  // Older links keep working.
+  "/risk-pilot": "app",
+  "/dashboard": "app",
 };
 
 const NAV_ROUTE_CHANGE = "bb:routechange";

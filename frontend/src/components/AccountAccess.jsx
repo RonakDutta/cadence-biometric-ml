@@ -27,6 +27,7 @@ function accountError({ status, code }, registering) {
   if (status === 401 && !registering) return "Username or password is incorrect.";
   if (status === 409 && registering) return "That username is taken. Choose another and try again.";
   if (status === 422) return "Check your details and try again.";
+  if (code === "too_many_attempts") return "Too many sign-in attempts. Wait a few minutes and try again.";
   if (code === "auth_busy" || status === 429) return "The account service is busy. Wait a moment and try again.";
   if (code === "timeout") return "The request took too long. Try again.";
   if (status === 0 || status >= 500) return "The account service is unavailable. Try again shortly.";
@@ -121,8 +122,11 @@ export default function AccountAccess({ registering = false, sessionNotice }) {
       if (controller.signal.aborted) return;
       if (!result.ok) setError(accountError(result, registering));
       else if (registering) {
+        // Sign straight in after creating the account; fall back to the sign-in page if that fails.
+        const signIn = await loginAccount({ username, password: values.password }, { signal: controller.signal });
         setValues({ username: "", password: "", confirm: "" });
-        setCreated(result.user?.username || username);
+        if (signIn.ok) logIn({ token: signIn.token, username });
+        else setCreated(result.user?.username || username);
       } else {
         logIn({ token: result.token, username });
       }
@@ -155,7 +159,7 @@ export default function AccountAccess({ registering = false, sessionNotice }) {
           ) : (
             <>
               <h1 id="access-title">{registering ? "Create an account" : "Sign in"}</h1>
-              <p>{registering ? "Set up your sign-in for the local pilot." : "Enter your account password to open your security workspace."}</p>
+              <p>{registering ? "Choose a username and password. You’ll set up your passkey next." : "Welcome back."}</p>
               {sessionNotice && <p className="access-notice" role="status">{sessionNotice}</p>}
               {error && <p className="access-request-error" role="alert">{error}</p>}
               <form onSubmit={submit} noValidate aria-busy={loading}>
@@ -183,22 +187,22 @@ export default function AccountAccess({ registering = false, sessionNotice }) {
           )}
         </section>
         <aside className="access-context" aria-labelledby="access-context-title">
-          <h2 id="access-context-title">After sign-in</h2>
+          <h2 id="access-context-title">What happens next</h2>
           <ul className="access-context-list">
             <li>
-              <strong>Passkey verification</strong>
-              <span>Set up a passkey to confirm sensitive actions such as replacing or deleting a behavior profile.</span>
+              <strong>Create a passkey</strong>
+              <span>Your fingerprint, face, PIN or security key. It is how you prove it’s you if Cadence asks.</span>
             </li>
             <li>
-              <strong>Optional recording</strong>
-              <span>Behavioral recording is optional. It begins in the practice area only after you choose to record.</span>
+              <strong>Write for two minutes</strong>
+              <span>Cadence learns the timing of your typing and mouse. It never records what you write.</span>
             </li>
           </ul>
-          {!registering && <p className="access-recovery">Password recovery is unavailable in this local pilot.</p>}
+          {!registering && <p className="access-recovery">Forgot your password? Password reset isn’t available yet.</p>}
         </aside>
       </main>
       <footer className="public-footer">
-        <div className="public-wrap">Cadence · Behavioral security research</div>
+        <div className="public-wrap">Cadence · Continuous session protection</div>
       </footer>
     </div>
   );

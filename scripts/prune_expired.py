@@ -1,4 +1,4 @@
-"""Expire pilot challenges, replay digests, and score windows in the configured PostgreSQL."""
+"""Delete expired Cadence records: tickets, rate limits, sessions, replay digests and old check scores."""
 import argparse
 import os
 
@@ -10,8 +10,7 @@ DELETIONS = {
     "limits": "DELETE FROM browser_limits WHERE until_at <= now()",
     "live_sessions": "DELETE FROM browser_live_sessions WHERE expires_at <= now()",
     "takeover_runs": "DELETE FROM browser_takeover_runs WHERE started_at <= now() - interval '7 days'",
-    "study_enrollment": "DELETE FROM browser_study_enrollment WHERE created_at <= now() - interval '30 days'",
-    "neural_profiles": "DELETE FROM browser_neural_profiles n WHERE NOT EXISTS (SELECT 1 FROM browser_profiles p WHERE p.revision = n.revision)",
+    "login_failures": "DELETE FROM auth_login_failures WHERE first_at <= now() - interval '1 day'",
     "step_ups": "DELETE FROM browser_step_up_events WHERE recorded_at <= now() - interval '7 days'",
     "replay_digests": """
         DELETE FROM browser_recording_digests WHERE received_at <= now() - interval '24 hours'
