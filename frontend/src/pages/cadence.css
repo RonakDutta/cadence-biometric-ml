@@ -18,11 +18,10 @@
 .cx-teach-progress progress { width: 100%; }
 .cx-recover { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--cadence-line); }
 .cx-fine { font-size: .9rem; color: var(--cadence-muted); }
-.cx-status--collecting .cx-status-dot, .cx-status--checking .cx-status-dot, .cx-status--ready .cx-status-dot {
-  background: var(--cadence-accent, #2f7d5b); }
-.cx-status--hidden .cx-status-dot, .cx-status--retrying .cx-status-dot { background: var(--cx-warn-line); }
 .cx-status-last[data-tone="warn"] { color: var(--cx-warn-ink); }
 .cx-recent-list { list-style: none; padding: 0; margin: 0; }
 .cx-recent-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--cadence-line); }
 .cx-research summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 36rem) { .cx-teach-progress > div { grid-template-columns: 4.5rem 1fr auto; } }
+/* Plain lists without bullet dots. */
+.cx-panel ul { list-style: none; padding: 0; display: grid; gap: .45rem; }

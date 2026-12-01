@@ -327,7 +327,8 @@ def main():
             "chosen_pipeline": evaluate(model, test, chosen[1], chosen[2]),
             "population_threshold_pipeline": evaluate(model, test, best_population[1], best_population[2]),
             "shipped_defaults": evaluate(model, test, DEFAULT_CONFIG, default_policy),
-            "previous_statistical_model": statistical_baseline(test, default_policy),
+            # Judged with the provisional cutoffs it shipped with, not the new defaults.
+            "previous_statistical_model": statistical_baseline(test, RiskPolicy(suspicious_below=.42, genuine_at=.56)),
         },
         "limitations": [
             "KMT owners were recorded in one sitting. Cross-day drift is not measured.",

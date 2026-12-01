@@ -1,4 +1,4 @@
-/* Behavioral Biometric Authentication — Phase 2 (React + Vite) */
+/* Cadence base styles */
 @import url("https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&display=swap");
 @font-face {
 	font-family: "Plus Jakarta Sans";
@@ -291,18 +291,6 @@ body {
 	color: var(--cadence-muted);
 }
 
-.capture-status i {
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: #9fb0a8;
-}
-
-.capture-status[data-stream="keyboard"] i,
-.capture-status[data-stream="pointer"] i {
-	background: var(--cadence-accent);
-}
-
 .capture-status[data-stream="keyboard"],
 .capture-status[data-stream="pointer"] {
 	color: var(--cadence-accent);
@@ -315,31 +303,6 @@ body {
 	gap: 1.1rem;
 }
 
-/* Interval Tape */
-.pulse-strip {
-	height: 44px;
-	padding: 6px 8px;
-	background: var(--cadence-dark);
-	border-radius: 3px;
-	display: grid;
-	grid-template-columns: repeat(12, 1fr);
-	align-items: end;
-	gap: 5px;
-}
-
-.pulse-strip span {
-	display: block;
-	width: 100%;
-	background: #3d7564;
-	border-radius: 1px;
-	transition:
-		height 0.14s ease-out,
-		background-color 0.14s ease-out;
-}
-
-.pulse-strip span.is-latest {
-	background: #8be0c5;
-}
 
 /* Telemetry Meters */
 .telemetry-grid {
@@ -701,24 +664,12 @@ body {
 
 .dot-running {
 	background: var(--success);
-	animation: pulse 1.2s infinite;
 }
 
 .dot-stopped {
 	background: var(--warn);
 }
 
-@keyframes pulse {
-	0% {
-		opacity: 1;
-	}
-	50% {
-		opacity: 0.35;
-	}
-	100% {
-		opacity: 1;
-	}
-}
 
 .status-label {
 	font-weight: 600;

@@ -23,7 +23,7 @@ export default function Locked({ status, busy, onVerify, onRecover, onCreatePass
       <p>{copy.body}</p>
       <div className="cx-actions">
         <Button variant="primary" disabled={busy} onClick={onVerify}>
-          {busy ? "Waiting for your passkey…" : "Use my passkey"}
+          {busy ? "Waiting for your passkey" : "Use my passkey"}
         </Button>
       </div>
       <p className="cx-fine">Your saved note is safe and comes back after you verify.</p>

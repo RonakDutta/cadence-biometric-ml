@@ -40,7 +40,7 @@ export default function Research({ token, lastCheck }) {
             takeover_actor: form.takeover_actor || null, split: form.split });
           if (started) setRun(started);
         }}>
-          <label className="cx-field"><span>Owner code (p-…)</span>
+          <label className="cx-field"><span>Owner code, for example p-ana1</span>
             <input value={form.owner} required data-cadence-private onChange={(e) => setForm({ ...form, owner: e.target.value })} /></label>
           <label className="cx-field"><span>Takeover participant code (blank for a control run)</span>
             <input value={form.takeover_actor} data-cadence-private onChange={(e) => setForm({ ...form, takeover_actor: e.target.value })} /></label>
@@ -52,8 +52,8 @@ export default function Research({ token, lastCheck }) {
         </form>
       ) : (
         <>
-          <p>Run started {new Date(run.started_at).toLocaleTimeString()} · {run.owner_windows} owner checks
-            {run.handover_at && " · handed over"}{run.ended_at && " · finished"}</p>
+          <p>Run started {new Date(run.started_at).toLocaleTimeString()}, {run.owner_windows} owner checks
+            {run.handover_at && ", handed over"}{run.ended_at && ", finished"}</p>
           <div className="cx-actions">
             {!run.control && !run.handover_at && !run.ended_at &&
               <Button onClick={async () => setRun((await act("/handover")) ?? run)}>Mark handover</Button>}

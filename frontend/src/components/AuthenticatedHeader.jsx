@@ -47,7 +47,7 @@ export default function AuthenticatedHeader() {
 						onClick={handleLogout}
 						disabled={!session || signingOut}
 					>
-						{signingOut ? "Signing out…" : "Sign out"}
+						{signingOut ? "Signing out" : "Sign out"}
 					</button>
 				</div>
 			</div>

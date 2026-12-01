@@ -73,5 +73,5 @@ export const PHASES = {
   collecting: "Checking your rhythm",
   checking: "Checking your rhythm",
   hidden: "Paused while this tab is in the background",
-  retrying: "Reconnecting…",
+  retrying: "Reconnecting",
 };

@@ -30,7 +30,7 @@ export default function SignalBoard({ phase, signal }) {
       <div className="cx-signal-heading">
         <strong>This check</strong>
         {snapshot && <span className="cx-signal-timer">{snapshot.secondsLeft}s left</span>}
-        {phase === "checking" && <span className="cx-signal-timer">Checking…</span>}
+        {phase === "checking" && <span className="cx-signal-timer">Checking</span>}
       </div>
       <Meter label="Typing" value={snapshot?.typing ?? 0} count={snapshot?.keyPairs ?? 0} unit="keystroke" />
       <Meter label="Mouse" value={snapshot?.movement ?? 0} count={snapshot?.pointerMoves ?? 0} unit="movement" />

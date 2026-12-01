@@ -88,13 +88,13 @@ export default function App() {
 				<Suspense
 					fallback={
 						<main id="main-content" className="route-message" role="status">
-							Loading…
+							Loading
 						</main>
 					}
 				>
 					{redirecting ? (
 						<main id="main-content" className="route-message" role="status">
-							Signing you in…
+							Signing you in
 						</main>
 					) : (
 						<>

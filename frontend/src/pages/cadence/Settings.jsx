@@ -48,7 +48,7 @@ export default function Settings({ token, status, busy, onReplacePasskey, onTeac
       </section>
       <section className="cx-panel" aria-labelledby="settings-activity">
         <h2 id="settings-activity">This session</h2>
-        {!activity ? <p className="cx-muted">Loading…</p> : (
+        {!activity ? <p className="cx-muted">Loading</p> : (
           <ul className="cx-recent-list">
             {activity.checks.map((row) => (
               <li key={row.recorded_at}>
@@ -69,7 +69,7 @@ export default function Settings({ token, status, busy, onReplacePasskey, onTeac
       <section className="cx-panel" aria-labelledby="settings-privacy">
         <h2 id="settings-privacy">What Cadence collects</h2>
         <ul>
-          <li>When each key goes down and up, and where the mouse pointer is — never which key or what you write.</li>
+          <li>When each key goes down and up, and where the mouse pointer is. Never which key, and never what you write.</li>
           <li>Nothing from password fields.</li>
           <li>Your saved rhythm is a short list of numbers, encrypted on the server.</li>
           <li>Recent check results for this session, so you can see what Cadence decided.</li>

@@ -133,8 +133,8 @@
     "auc": 0.788814151733284,
     "eer": 0.27383300460223536,
     "genuine_flagged_suspicious": 0.0,
-    "impostor_flagged_suspicious": 0.0,
-    "impostor_accepted_genuine_like": 0.8014464168310322
+    "impostor_flagged_suspicious": 0.04667981591058514,
+    "impostor_accepted_genuine_like": 0.4437869822485207
    },
    "sessions": {
     "genuine_sessions": 14,
@@ -142,10 +142,10 @@
     "false_restriction_rate": 0.0,
     "false_restrictions_per_active_hour": 0.0,
     "takeover_sessions": 182,
-    "detection_rate": 0.0,
+    "detection_rate": 0.02197802197802198,
     "restricted_before_handover": 0.0,
-    "median_detection_seconds": null,
-    "p90_detection_seconds": null
+    "median_detection_seconds": 217.5,
+    "p90_detection_seconds": 402.00000000000006
    }
   }
  },

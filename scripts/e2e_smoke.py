@@ -151,7 +151,7 @@ def main():
         if locked:
             expect(page.get_by_role("heading", name="Confirm it’s you to continue")).to_be_visible(timeout=20_000)
             page.get_by_role("button", name="Use my passkey").click()
-            expect(page.get_by_text("Thanks — you’re verified.")).to_be_visible(timeout=20_000)
+            expect(page.get_by_text("Thanks, you’re verified.")).to_be_visible(timeout=20_000)
             print("   unlocked with the passkey")
         expect(page.get_by_role("heading", name="Your session")).to_be_visible(timeout=20_000)
         expect(page.locator("#cadence-note")).to_be_visible()

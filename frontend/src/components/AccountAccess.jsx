@@ -8,14 +8,14 @@ function validate({ username, password, confirm }, registering) {
   const errors = {};
   if (!username) errors.username = "Enter your username.";
   else if (username.length > 64 || (registering && username.length < 3)) {
-    errors.username = registering ? "Use 3–64 characters." : "Use 64 characters or fewer.";
+    errors.username = registering ? "Use 3 to 64 characters." : "Use 64 characters or fewer.";
   } else if (registering && !/^[A-Za-z0-9._-]+$/.test(username)) {
     errors.username = "Use letters, numbers, periods, underscores, or hyphens.";
   }
   const passwordLength = [...password].length;
   if (!passwordLength) errors.password = "Enter your password.";
   else if (passwordLength > 128 || (registering && passwordLength < 8)) {
-    errors.password = registering ? "Use 8–128 characters." : "Use 128 characters or fewer.";
+    errors.password = registering ? "Use 8 to 128 characters." : "Use 128 characters or fewer.";
   }
   if (registering && (!confirm || confirm !== password)) {
     errors.confirm = confirm ? "The passwords don’t match." : "Re-enter your password.";
@@ -165,16 +165,16 @@ export default function AccountAccess({ registering = false, sessionNotice }) {
               <form onSubmit={submit} noValidate aria-busy={loading}>
                 <AccountField id={prefix + "-username"} name="username" label="Username" value={values.username}
                   onChange={update} error={fieldErrors.username} autoComplete="username" disabled={loading}
-                  help={registering ? "3–64 characters. Use letters, numbers, periods, underscores, or hyphens." : undefined} />
+                  help={registering ? "3 to 64 characters. Use letters, numbers, periods, underscores, or hyphens." : undefined} />
                 <AccountField id={prefix + "-password"} name="password" label="Password" value={values.password}
                   onChange={update} error={fieldErrors.password} autoComplete={registering ? "new-password" : "current-password"}
-                  disabled={loading} masked help={registering ? "Use 8–128 characters and choose a password you don’t use elsewhere." : undefined} />
+                  disabled={loading} masked help={registering ? "Use 8 to 128 characters and choose a password you don’t use elsewhere." : undefined} />
                 {registering && (
                   <AccountField id="reg-confirm" name="confirm" label="Confirm password" value={values.confirm}
                     onChange={update} error={fieldErrors.confirm} autoComplete="new-password" disabled={loading} masked />
                 )}
                 <button type="submit" className="public-button public-button-primary" disabled={loading}>
-                  {loading ? (registering ? "Creating account…" : "Signing in…") : (registering ? "Create account" : "Sign in")}
+                  {loading ? (registering ? "Creating account" : "Signing in") : (registering ? "Create account" : "Sign in")}
                 </button>
               </form>
               <p className="access-alternative">
@@ -202,7 +202,7 @@ export default function AccountAccess({ registering = false, sessionNotice }) {
         </aside>
       </main>
       <footer className="public-footer">
-        <div className="public-wrap">Cadence · Continuous session protection</div>
+        <div className="public-wrap">Cadence, continuous session protection</div>
       </footer>
     </div>
   );

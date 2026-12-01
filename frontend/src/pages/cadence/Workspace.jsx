@@ -31,7 +31,6 @@ export default function Workspace({ token, monitor, lastCheck, onSave, busy, onR
     <>
       <section className={`cx-status cx-status--${monitor.phase}`} aria-labelledby="status-title">
         <div className="cx-status-state">
-          <span className="cx-status-dot" aria-hidden="true" />
           <h2 id="status-title">{PHASES[monitor.phase] ?? PHASES.ready}</h2>
         </div>
         <p className="cx-status-detail">
@@ -48,7 +47,7 @@ export default function Workspace({ token, monitor, lastCheck, onSave, busy, onR
       <section className="cx-note" aria-labelledby="note-title">
         <h2 id="note-title"><label htmlFor="cadence-note">Your note</label></h2>
         <textarea id="cadence-note" rows={8} maxLength={2000} autoComplete="off" value={draft}
-          disabled={!loaded || busy} placeholder="A to-do list, a thought, anything worth keeping…"
+          disabled={!loaded || busy} placeholder="A to-do list, a thought, anything worth keeping"
           onChange={(event) => {
             setSaved(false);
             setDraft(event.target.value);
@@ -59,7 +58,7 @@ export default function Workspace({ token, monitor, lastCheck, onSave, busy, onR
             setSaved(false);
             if (await onSave(draft)) setSaved(true);
           }}>
-            {busy ? "Saving…" : "Save note"}
+            {busy ? "Saving" : "Save note"}
           </Button>
           {saved && <span role="status" className="cx-muted">Saved.</span>}
         </div>

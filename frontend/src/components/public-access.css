@@ -447,3 +447,11 @@
 @media (prefers-reduced-motion: reduce) {
   .public-button { transition: none; }
 }
+
+/* Readable text inside the dark demo card. */
+.landing-capture > header { background: transparent; }
+.landing-capture h2 { color: #f5faf6; }
+.landing-capture .telemetry-label { color: #dbe9e1; }
+.landing-capture .telemetry-label code { color: #9fe3c6; }
+.landing-capture .capture-footnote { color: #c4dfce; border-top-color: #3a5f50; }
+.landing-capture .capture-footnote strong { color: #ffffff; }

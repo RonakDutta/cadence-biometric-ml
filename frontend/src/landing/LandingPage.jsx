@@ -31,20 +31,11 @@ export default function LandingPage() {
 		flightMs: 138,
 		pointerVel: 290,
 		activeStream: "standby",
-		pulses: [38, 62, 45, 74, 51, 66, 40, 58, 70, 49, 63, 44],
 	});
 	const [sampleInput, setSampleInput] = useState("");
 	const lastKeyUpRef = useRef(null);
 	const keyDownMapRef = useRef({});
 	const lastPointerRef = useRef(null);
-
-	function pushPulse(value, max) {
-		const normalized = Math.min(
-			100,
-			Math.max(16, Math.round((value / max) * 100)),
-		);
-		return normalized;
-	}
 
 	function handleKeyDown(e) {
 		if (e.repeat) return;
@@ -57,7 +48,6 @@ export default function LandingPage() {
 				...prev,
 				flightMs: flight,
 				activeStream: "keyboard",
-				pulses: [...prev.pulses.slice(1), pushPulse(flight, 320)],
 			}));
 		}
 	}
@@ -74,7 +64,6 @@ export default function LandingPage() {
 				...prev,
 				dwellMs: dwell,
 				activeStream: "keyboard",
-				pulses: [...prev.pulses.slice(1), pushPulse(dwell, 190)],
 			}));
 		}
 	}
@@ -175,26 +164,13 @@ export default function LandingPage() {
 								className="capture-status"
 								data-stream={telemetry.activeStream}
 							>
-								<i aria-hidden="true" />
 								{telemetry.activeStream === "standby"
 									? "standby"
-									: `live · ${telemetry.activeStream}`}
+									: `live: ${telemetry.activeStream}`}
 							</span>
 						</header>
 
 						<div className="capture-body">
-							<div className="pulse-strip" aria-hidden="true">
-								{telemetry.pulses.map((height, idx) => (
-									<span
-										key={idx}
-										className={
-											idx === telemetry.pulses.length - 1 ? "is-latest" : ""
-										}
-										style={{ height: `${height}%` }}
-									/>
-								))}
-							</div>
-
 							<div className="telemetry-grid">
 								<div className="telemetry-row">
 									<div className="telemetry-label">
@@ -318,8 +294,8 @@ export default function LandingPage() {
 
 			<footer className="public-footer">
 				<div className="public-wrap footer-row">
-					<span>Cadence · Continuous session protection</span>
-					<span>Timing only · Never what you type</span>
+					<span>Cadence</span>
+					<span>Timing only, never what you type</span>
 				</div>
 			</footer>
 		</div>

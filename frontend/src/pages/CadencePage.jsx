@@ -121,7 +121,7 @@ export default function CadencePage() {
     await sessionCheck(token);
     setLastCheck(null);
     await refresh();
-  }, "Thanks — you’re verified.");
+  }, "Thanks, you’re verified.");
 
   const recover = (password, code) => perform(async () => {
     await cadence(token, "/passkey/recover", { body: { password, code } });
@@ -167,7 +167,7 @@ export default function CadencePage() {
         <p>{loadError}</p>
         <Button onClick={refresh}>Try again</Button>
       </div>
-    ) : <p role="status" className="cx-muted">Loading…</p>;
+    ) : <p role="status" className="cx-muted">Loading</p>;
   } else if (codes) {
     body = <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />;
   } else if (status.restricted) {

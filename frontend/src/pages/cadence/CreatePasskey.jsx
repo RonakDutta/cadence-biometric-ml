@@ -29,7 +29,7 @@ export default function CreatePasskey({ busy, onCreate, title = "Create your pas
         </label>
         <div className="cx-actions">
           <Button type="submit" variant="primary" disabled={busy || !supported || !password}>
-            {busy ? "Waiting for your passkey…" : "Create passkey"}
+            {busy ? "Waiting for your passkey" : "Create passkey"}
           </Button>
         </div>
       </form>
