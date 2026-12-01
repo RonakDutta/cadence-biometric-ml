@@ -1,137 +1,98 @@
 import { Link } from "../router.jsx";
-import AuthenticatedHeader from "../components/AuthenticatedHeader.jsx";
 import { useContinuousVerification } from "../hooks/useContinuousVerification.js";
-import { CONTINUOUS_STATES, canSubmitWindow } from "../lib/continuous.js";
-import ContinuousStatus from "./components/ContinuousStatus.jsx";
-import WindowCapture from "./components/WindowCapture.jsx";
-import ContinuousResult from "./components/ContinuousResult.jsx";
-import ContinuousSpecification from "./components/ContinuousSpecification.jsx";
-import "./styles/continuous.css";
+import {
+  CONTINUOUS_STATES,
+  MIN_WINDOW_KEYBOARD_EVENTS,
+  MIN_WINDOW_MOUSE_EVENTS,
+  canSubmitWindow,
+} from "../lib/continuous.js";
+import { LegacyCapture, LegacyLab, LegacyMeasurements, MissingSignals } from "../enrollment/components/LegacyLab.jsx";
 
 export default function ContinuousVerificationPage() {
   const v = useContinuousVerification();
-
-  const machineState = v.state;
-  const collecting = machineState === CONTINUOUS_STATES.COLLECTING;
-  const verifying = machineState === CONTINUOUS_STATES.VERIFYING;
-  const finished = v.captureStatus === "stopped" && collecting;
-  const session = finished ? v.captureSession || v.window : v.window;
-  const windowGate = session ? canSubmitWindow(session) : { can: false, reason: null };
-  const captureDisabled = verifying || v.submitting;
-
-  const showResult =
-    v.lastDecision &&
-    (machineState === CONTINUOUS_STATES.VERIFIED ||
-      machineState === CONTINUOUS_STATES.REVERIFICATION_REQUIRED);
-
-  function handleVerify() {
-    if (finished && !captureDisabled) {
-      v.submitWindow();
-    }
-  }
+  const collecting = v.state === CONTINUOUS_STATES.COLLECTING;
+  const finished = collecting && v.captureStatus === "stopped";
+  const busy = v.state === CONTINUOUS_STATES.VERIFYING || v.submitting;
+  const needsReview = v.state === CONTINUOUS_STATES.REVERIFICATION_REQUIRED;
+  const scoredMatch = v.state === CONTINUOUS_STATES.VERIFIED
+    && (Number.isFinite(v.lastDecision?.distance) || Boolean(v.lastDecision?.lastVerifiedAt));
+  const windowGate = finished ? canSubmitWindow(v.captureSession ?? v.window) : null;
 
   return (
-    <div className="continuous">
-      <AuthenticatedHeader active="continuous" />
-
-      <main className="continuous-main">
-        <div className="ctn-container continuous-grid">
-          <div className="continuous-form-col">
-            {showResult ? (
-              <ContinuousResult state={machineState} lastDecision={v.lastDecision} onRepeat={v.resetWindow} />
-            ) : (
-              <section className="ctn-card" aria-labelledby="ctn-card-title">
-                <div className="ctn-step">
-                  <div>
-                    <p className="ctn-step-kicker ctn-mono">PERIODIC IDENTITY CHECK</p>
-                    <h1 className="ctn-step-name" id="ctn-card-title">
-                      Continuous Verification
-                    </h1>
-                  </div>
-                  <p className="ctn-step-next ctn-mono">BEHAVIORAL WINDOW</p>
-                </div>
-                <p className="ctn-step-hint">
-                  Keep your identity verified by periodically closing short
-                  windows of typing and mouse movement. Each window is matched
-                  against your stored behavioral profile.
-                </p>
-
-                <ContinuousStatus state={machineState} error={v.error} capReason={v.capReason} />
-
-                <WindowCapture
-                  status={v.captureStatus}
-                  keyboardCount={v.keyboardCount}
-                  mouseCount={v.mouseCount}
-                  lastEvent={v.lastEvent}
-                  sessionId={v.sessionId}
-                  capReason={v.capReason}
-                  disabled={captureDisabled}
-                  onStart={v.startWindow}
-                  onFinish={v.finishWindow}
-                />
-
-                <div className="ctn-window-status">
-                  <span className="ctn-window-status-label ctn-mono">WINDOW:</span>
-                  {session ? (
-                    <span className="ctn-window-status-ready ctn-mono">
-                      READY · KBD {v.keyboardCount} · MOUSE {v.mouseCount}
-                    </span>
-                  ) : (
-                    <span className="ctn-window-status-empty">Not captured yet</span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  className="ctn-btn ctn-btn-primary ctn-btn-block"
-                  disabled={!finished || !windowGate.can || captureDisabled}
-                  onClick={handleVerify}
-                >
-                  {verifying || v.submitting ? (
-                    <>
-                      <span className="ctn-spinner" aria-hidden="true" />
-                      Verifying behavior...
-                    </>
-                  ) : !finished ? (
-                    "Verify Window (disabled until a window is captured)"
-                  ) : (
-                    "Verify Window"
-                  )}
-                </button>
-
-                {finished && !windowGate.can && (
-                  <button
-                    type="button"
-                    className="ctn-btn ctn-btn-ghost ctn-btn-block"
-                    onClick={v.resetWindow}
-                  >
-                    Discard Window and Start Over
-                  </button>
-                )}
-
-                {v.errorCode === "profile_not_found" && (
-                  <Link to="/enrollment" className="ctn-btn ctn-btn-primary ctn-btn-block">
-                    Continue to Enrollment →
-                  </Link>
-                )}
-              </section>
+    <LegacyLab
+      active="continuous"
+      title="Continuous Verification"
+      titleId="ctn-card-title"
+      description="Run repeat behavioral checks in short windows that you start. The lab can pause its enrollment and one-off verification routes if a window falls outside its matching threshold."
+    >
+      {scoredMatch || needsReview ? (
+        <>
+          <h2 id="ctn-result-title">{needsReview ? "Another lab check is required" : "Window matched"}</h2>
+          <p className={scoredMatch ? "legacy-message" : "legacy-message legacy-message-warning"} role="status">
+            {needsReview
+              ? "The last window fell outside the lab threshold. Record a new window to retry the lab check."
+              : "The model matched the sample to the practice profile. Lab enrollment and verification are available for this session."}
+          </p>
+          <LegacyMeasurements result={v.lastDecision} />
+          <div className="legacy-actions">
+            <button type="button" className="legacy-button" onClick={v.startWindow}>
+              {needsReview ? "Record Re-verification Window" : "Start Next Window"}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2>Record a bounded window</h2>
+          <LegacyCapture
+            status={v.captureStatus}
+            keyboardCount={v.keyboardCount}
+            mouseCount={v.mouseCount}
+            keyboardMinimum={MIN_WINDOW_KEYBOARD_EVENTS}
+            mouseMinimum={MIN_WINDOW_MOUSE_EVENTS}
+            label="Behavioral window capture area"
+            startLabel="Start Window"
+            finishLabel="Finish Window Early"
+            disabled={busy}
+            showControl={!finished}
+            onStart={v.startWindow}
+            onFinish={v.finishWindow}
+          />
+          {finished && windowGate.can && (
+            <p className="legacy-message" role="status">Window ready. Verify it to submit the sample to the lab.</p>
+          )}
+          {finished && windowGate.reason === "no-usable-content" && (
+            <MissingSignals
+              keyboard={v.keyboardCount < MIN_WINDOW_KEYBOARD_EVENTS}
+              pointer={v.mouseCount < MIN_WINDOW_MOUSE_EVENTS}
+            />
+          )}
+          {finished && windowGate.reason && windowGate.reason !== "no-usable-content" && (
+            <p className="legacy-message legacy-message-warning" role="alert">
+              This window reached the capture limit. Start a shorter window and finish as soon as both signals are detected.
+            </p>
+          )}
+          {v.error && <p className="legacy-message legacy-message-error" role="alert">{v.error}</p>}
+          <div className="legacy-actions">
+            <button
+              type="button"
+              className="legacy-button"
+              disabled={!finished || !windowGate.can || busy}
+              onClick={v.submitWindow}
+            >
+              {busy ? "Comparing window…" : "Verify Window"}
+            </button>
+            {busy && <span role="status" className="legacy-muted">Comparing with the saved practice profile.</span>}
+            {finished && (
+              <button type="button" className="legacy-button legacy-button-secondary" onClick={v.startWindow}>
+                Discard Window and Start Over
+              </button>
+            )}
+            {v.errorCode === "profile_not_found" && (
+              <Link to="/enrollment" className="legacy-button legacy-button-secondary">Continue to Enrollment</Link>
             )}
           </div>
-
-          <div className="continuous-spec-col">
-            <ContinuousSpecification />
-          </div>
-        </div>
-      </main>
-
-      <footer className="ctn-footer">
-        <div className="ctn-container ctn-footer-inner">
-          <span className="ctn-mono ctn-footer-title">Behavioral Biometrics · Continuous Verification</span>
-          <span className="ctn-footer-note">
-            College project — development system, not for production use.
-          </span>
-        </div>
-      </footer>
-    </div>
+        </>
+      )}
+    </LegacyLab>
   );
 }

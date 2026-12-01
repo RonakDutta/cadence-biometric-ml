@@ -59,8 +59,10 @@ from backend.app.auth.errors import ForbiddenError, ReverificationRequiredError
 from backend.app.dependencies import (
     get_ml_service,
     get_profile_store,
+    get_settings,
     get_session_state_store,
 )
+from backend.app.errors import AppError
 from backend.app.repositories import ProfileExistsError, ProfileNotFoundError
 from backend.app.repositories.profile_repository import ProfileRepository
 from backend.app.repositories.session_state_repository import (
@@ -112,7 +114,11 @@ def _require_reverified_session(
 
 def build_versioned_router(prefix: str) -> APIRouter:
     """Build the protected enrollment/verification router under ``prefix``."""
-    api = APIRouter(prefix=prefix, tags=["enrollment", "verification"])
+    def require_legacy_mode(settings=Depends(get_settings)):
+        if settings.browser_bundle_path == "personal":
+            raise AppError("legacy_lab_disabled", "Use the Security workspace for adaptive authentication.", 410)
+
+    api = APIRouter(prefix=prefix, tags=["enrollment", "verification"], dependencies=[Depends(require_legacy_mode)])
 
     @api.post(
         "/enrollment",

@@ -8,6 +8,9 @@ const ROUTES = {
   "/enrollment": "enrollment",
   "/verification": "verification",
   "/continuous": "continuous",
+  "/study": "study",
+  "/risk-pilot": "riskPilot",
+  "/dashboard": "riskPilot",
 };
 
 const NAV_ROUTE_CHANGE = "bb:routechange";
@@ -32,21 +35,24 @@ export function useLocation() {
   return { pathname, route: resolveRoute(pathname) };
 }
 
-export function navigate(to) {
-  if (to === window.location.pathname) return;
-  history.pushState({}, "", to);
+export function navigate(to, { replace = false, state = {} } = {}) {
+  if (to === window.location.pathname + window.location.search + window.location.hash && !replace) return;
+  history[replace ? "replaceState" : "pushState"](state, "", to);
   window.dispatchEvent(new Event(NAV_ROUTE_CHANGE));
 }
 
-export function Link({ to, className, children, onClick, ...rest }) {
+export function Link({ to, className, children, onClick, target, ...rest }) {
   return (
     <a
       href={to}
       className={className}
+      target={target}
       onClick={(event) => {
+        if (onClick) onClick(event);
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey ||
+            event.altKey || (target && target !== "_self")) return;
         event.preventDefault();
         navigate(to);
-        if (onClick) onClick(event);
       }}
       {...rest}
     >

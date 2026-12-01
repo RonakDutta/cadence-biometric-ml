@@ -19,6 +19,7 @@ only "persists" for the lifetime of the process — exactly like the Phase 9B
 from __future__ import annotations
 
 import threading
+from time import time
 from typing import Dict, Optional
 
 from backend.app.repositories.user_repository import (
@@ -35,6 +36,7 @@ class InMemoryUserRepository(UserRepository):
         self._by_username: Dict[str, UserRecord] = {}
         self._by_id: Dict[str, UserRecord] = {}
         self._lock = threading.RLock()
+        self._revoked: Dict[tuple[str, str], int] = {}
 
     def create(self, user: UserRecord) -> UserRecord:
         if not isinstance(user, UserRecord):
@@ -56,6 +58,18 @@ class InMemoryUserRepository(UserRepository):
         with self._lock:
             return self._by_id.get(user_id)
 
+    def get_session_user(self, user_id: str, session_id: str) -> Optional[UserRecord]:
+        with self._lock:
+            if self._revoked.get((user_id, session_id), 0) > time():
+                return None
+            return self._by_id.get(user_id)
+
+    def revoke_session(self, user_id: str, session_id: str, expires_at: int) -> None:
+        with self._lock:
+            now = time()
+            self._revoked = {key: expiry for key, expiry in self._revoked.items() if expiry > now}
+            self._revoked[user_id, session_id] = expires_at
+
     def contains_username(self, username: str) -> bool:
         with self._lock:
             return username in self._by_username
@@ -71,6 +85,7 @@ class InMemoryUserRepository(UserRepository):
             n = len(self._by_username)
             self._by_username.clear()
             self._by_id.clear()
+            self._revoked.clear()
             return n
 
 

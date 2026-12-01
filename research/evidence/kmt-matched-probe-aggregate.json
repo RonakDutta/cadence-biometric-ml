@@ -1,0 +1,92 @@
+{
+  "protocol": "kmt-owner-disjoint-matched-probes-v1",
+  "actual_typist_overlap": "unknown",
+  "architecture": "v2",
+  "fusion": "uniform",
+  "weight_sha256": "5956a6982b5f40123c7ccc6cf63377c8741cb494eff3eb4d92343f6e67c5ee38",
+  "split_seed": 42,
+  "pytorch": "2.6.0+cpu",
+  "threads": 2,
+  "device": "cpu",
+  "aggregate": [
+    {
+      "k": 1,
+      "dev_target_far": 0.01,
+      "eer": 0.1405,
+      "auc": 0.9455166666666667,
+      "far": 0.015,
+      "frr": 0.62,
+      "genuine_step_up": 0.62
+    },
+    {
+      "k": 1,
+      "dev_target_far": 0.05,
+      "eer": 0.1405,
+      "auc": 0.9455166666666667,
+      "far": 0.033,
+      "frr": 0.35,
+      "genuine_step_up": 0.35
+    },
+    {
+      "k": 3,
+      "dev_target_far": 0.01,
+      "eer": 0.10316666666666666,
+      "auc": 0.9678333333333333,
+      "far": 0.006,
+      "frr": 0.5166666666666666,
+      "genuine_step_up": 0.5166666666666666
+    },
+    {
+      "k": 3,
+      "dev_target_far": 0.05,
+      "eer": 0.10316666666666666,
+      "auc": 0.9678333333333333,
+      "far": 0.032,
+      "frr": 0.19999999999999998,
+      "genuine_step_up": 0.19999999999999998
+    },
+    {
+      "k": 5,
+      "dev_target_far": 0.01,
+      "eer": 0.09,
+      "auc": 0.9704333333333334,
+      "far": 0.007,
+      "frr": 0.4433333333333333,
+      "genuine_step_up": 0.4433333333333333
+    },
+    {
+      "k": 5,
+      "dev_target_far": 0.05,
+      "eer": 0.09,
+      "auc": 0.9704333333333334,
+      "far": 0.037,
+      "frr": 0.18,
+      "genuine_step_up": 0.18
+    },
+    {
+      "k": 7,
+      "dev_target_far": 0.01,
+      "eer": 0.0841666666666667,
+      "auc": 0.9726666666666666,
+      "far": 0.01,
+      "frr": 0.3666666666666667,
+      "genuine_step_up": 0.3666666666666667
+    },
+    {
+      "k": 7,
+      "dev_target_far": 0.05,
+      "eer": 0.0841666666666667,
+      "auc": 0.9726666666666666,
+      "far": 0.03,
+      "frr": 0.16666666666666663,
+      "genuine_step_up": 0.16666666666666663
+    }
+  ],
+  "enrollment_seeds": [
+    101,
+    102,
+    103,
+    104,
+    105
+  ]
+}

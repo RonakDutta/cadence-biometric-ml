@@ -1,0 +1,18 @@
+{
+  "format": "keyboard-transfer-timing-v1",
+  "architecture": "packed-bigru-width12",
+  "features": [
+    "dwell_s",
+    "press_interval_s",
+    "release_interval_s"
+  ],
+  "weights_sha256": "6f2075d7b0cc85d56270e7e55d5f8f0070529892c8480eb876ce91bd4667f54b",
+  "evidence": "kmt-owner-disjoint-actual-typist-unknown",
+  "seed": 42,
+  "steps": 48,
+  "source_data": {
+    "dataset": "b41d6d81db60b8f51c4130b34bf6cb1dce9566f7fb9a08609f5c2f2eb876a8ab",
+    "owner_seed": 42
+  },
+  "source_arm": "bigru-random"
+}

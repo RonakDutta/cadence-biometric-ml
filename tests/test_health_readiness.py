@@ -154,7 +154,11 @@ class TestReadinessRealPostgres:
             assert body["database"] == "ok"
 
     def test_ready_503_against_unreachable_port(self):
-        unreachable = TEST_DATABASE_URL.replace(":5432/", ":1/")
+        import re
+        from urllib.parse import urlsplit
+
+        endpoint = urlsplit(TEST_DATABASE_URL)
+        unreachable = endpoint._replace(netloc=re.sub(r":\d+$", "", endpoint.netloc) + ":1").geturl()
         settings = Settings(environment="test", database_url=unreachable)
         app = create_app(settings)
         with TestClient(app) as client:

@@ -45,6 +45,7 @@ the database stack.
 from __future__ import annotations
 
 import threading
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from backend.app.repositories.errors import (
@@ -109,12 +110,18 @@ def profile_to_values(profile: StoredProfile) -> Tuple[Any, ...]:
     )
 
 
-def _to_iso(value: Any) -> str:
-    """Render a driver timestamp (or ISO string) as ISO-8601 text."""
-    if value is None:
-        raise DatabaseOperationError("profile timestamps are missing")
+def iso_timestamp(value: Any) -> str:
+    """Render PostgreSQL timestamps consistently across database time zones."""
+    if isinstance(value, datetime) and value.tzinfo is not None:
+        return value.astimezone(timezone.utc).isoformat()
     iso = getattr(value, "isoformat", None)
     return iso() if iso else str(value)
+
+
+def _to_iso(value: Any) -> str:
+    if value is None:
+        raise DatabaseOperationError("profile timestamps are missing")
+    return iso_timestamp(value)
 
 
 def row_to_profile(row: Tuple[Any, ...]) -> StoredProfile:
@@ -285,6 +292,7 @@ def _insert_values(conn: Any, values: Tuple[Any, ...]) -> None:
 
 __all__ = [
     "PostgresProfileRepository",
+    "iso_timestamp",
     "is_unique_violation",
     "profile_to_values",
     "raise_for_database_error",

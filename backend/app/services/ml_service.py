@@ -33,6 +33,8 @@ from __future__ import annotations
 
 import json
 import os
+from math import isfinite
+from threading import Lock
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from backend.app.config import Settings
@@ -162,7 +164,7 @@ def default_verification_config_loader(settings: Settings) -> Dict[str, Any]:
     threshold = calibration.get("threshold")
     if not isinstance(threshold, (int, float)) or isinstance(threshold, bool):
         raise VerificationConfigError()
-    if threshold < 0:
+    if not isfinite(threshold) or threshold < 0:
         raise VerificationConfigError()
     return payload
 
@@ -199,6 +201,7 @@ class BehavioralMLService:
         self._session_processor = session_processor
 
         self._loaded = False
+        self._load_lock = Lock()
         self._verifier: Any = None
         self._keyboard_scaler: Any = None
         self._mouse_scaler: Any = None
@@ -217,6 +220,12 @@ class BehavioralMLService:
         if self._loaded:
             return self
 
+        with self._load_lock:
+            if self._loaded:
+                return self
+            return self._load_once()
+
+    def _load_once(self):
         try:
             verifier = self._verifier_factory(self._settings)
         except MLServiceError:

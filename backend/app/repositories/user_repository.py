@@ -76,6 +76,14 @@ class UserRepository(ABC):
         """Return the user for ``id`` (UUID string) or ``None``."""
 
     @abstractmethod
+    def get_session_user(self, user_id: str, session_id: str) -> Optional[UserRecord]:
+        """Look up a user only if this session remains active."""
+
+    @abstractmethod
+    def revoke_session(self, user_id: str, session_id: str, expires_at: int) -> None:
+        """Revoke this session until its signed expiration."""
+
+    @abstractmethod
     def contains_username(self, username: str) -> bool:
         """Return whether a user exists for ``username``."""
 

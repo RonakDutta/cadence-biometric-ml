@@ -1,0 +1,305 @@
+{
+  "schema": "cadence-neural-plan-v1",
+  "source": "scripted-fixture",
+  "bundles": {
+    "scratch": "904731de8252993d66b846f73f9ec9de3eb30cd719e935e532574b5f2f648862",
+    "transfer": "ff1e06c116cac185dd8d6889761ec57a3f32a7cc3239ceb7cb8150718c5e77be"
+  },
+  "shadow": "transfer",
+  "selected": null,
+  "max_control_frr": 0.1,
+  "policies": {
+    "statistical": {
+      "suspicious_below": 0.4164306857205303,
+      "genuine_at": 0.999999,
+      "low_votes": 3,
+      "history_size": 4,
+      "horizon_seconds": 90
+    },
+    "scratch": {
+      "suspicious_below": 0.864705020811521,
+      "genuine_at": 0.999999,
+      "low_votes": 3,
+      "history_size": 4,
+      "horizon_seconds": 90
+    },
+    "transfer": {
+      "suspicious_below": 0.8486500491530145,
+      "genuine_at": 0.999999,
+      "low_votes": 3,
+      "history_size": 4,
+      "horizon_seconds": 90
+    },
+    "hybrid-scratch": {
+      "suspicious_below": 0.6405678532660257,
+      "genuine_at": 0.999999,
+      "low_votes": 3,
+      "history_size": 4,
+      "horizon_seconds": 90
+    },
+    "hybrid-transfer": {
+      "suspicious_below": 0.6325403674367723,
+      "genuine_at": 0.999999,
+      "low_votes": 3,
+      "history_size": 4,
+      "horizon_seconds": 90
+    }
+  },
+  "calibration_counts": {
+    "control_owners": 2,
+    "takeover_owners": 2,
+    "takeover_actors": 2
+  },
+  "calibration": {
+    "statistical": {
+      "control_sessions": 2,
+      "takeover_sessions": 2,
+      "window_far_at_low_cutoff": 0.0,
+      "window_frr_at_low_cutoff": 0.0,
+      "control_session_frr": 0.0,
+      "takeover_session_far": 0.0,
+      "takeover_detection_rate": 1.0,
+      "detected_takeovers": 2,
+      "false_alarms": 0,
+      "false_alarms_per_session": 0.0,
+      "false_alarms_per_genuine_event_active_hour": 0.0,
+      "takeovers_already_restricted": 0,
+      "detection_delay_seconds": {
+        "median": 48.0,
+        "all_detected": [
+          48.0,
+          48.0
+        ]
+      },
+      "evidence": {
+        "genuine": {
+          "windows": 18,
+          "predictions": 18,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 126
+        },
+        "takeover": {
+          "windows": 6,
+          "predictions": 6,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 42
+        },
+        "boundary": {
+          "windows": 0,
+          "predictions": 0,
+          "coverage": null,
+          "insufficient_evidence_rate": null,
+          "event_active_seconds": 0
+        }
+      },
+      "participant_median_ranking": {
+        "genuine_actors": 2,
+        "takeover_actors": 2,
+        "roc_auc": null,
+        "eer": null
+      }
+    },
+    "scratch": {
+      "control_sessions": 2,
+      "takeover_sessions": 2,
+      "window_far_at_low_cutoff": 0.0,
+      "window_frr_at_low_cutoff": 0.0,
+      "control_session_frr": 0.0,
+      "takeover_session_far": 0.0,
+      "takeover_detection_rate": 1.0,
+      "detected_takeovers": 2,
+      "false_alarms": 0,
+      "false_alarms_per_session": 0.0,
+      "false_alarms_per_genuine_event_active_hour": 0.0,
+      "takeovers_already_restricted": 0,
+      "detection_delay_seconds": {
+        "median": 48.0,
+        "all_detected": [
+          48.0,
+          48.0
+        ]
+      },
+      "evidence": {
+        "genuine": {
+          "windows": 18,
+          "predictions": 18,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 126
+        },
+        "takeover": {
+          "windows": 6,
+          "predictions": 6,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 42
+        },
+        "boundary": {
+          "windows": 0,
+          "predictions": 0,
+          "coverage": null,
+          "insufficient_evidence_rate": null,
+          "event_active_seconds": 0
+        }
+      },
+      "participant_median_ranking": {
+        "genuine_actors": 2,
+        "takeover_actors": 2,
+        "roc_auc": null,
+        "eer": null
+      }
+    },
+    "transfer": {
+      "control_sessions": 2,
+      "takeover_sessions": 2,
+      "window_far_at_low_cutoff": 0.0,
+      "window_frr_at_low_cutoff": 0.0,
+      "control_session_frr": 0.0,
+      "takeover_session_far": 0.0,
+      "takeover_detection_rate": 1.0,
+      "detected_takeovers": 2,
+      "false_alarms": 0,
+      "false_alarms_per_session": 0.0,
+      "false_alarms_per_genuine_event_active_hour": 0.0,
+      "takeovers_already_restricted": 0,
+      "detection_delay_seconds": {
+        "median": 48.0,
+        "all_detected": [
+          48.0,
+          48.0
+        ]
+      },
+      "evidence": {
+        "genuine": {
+          "windows": 18,
+          "predictions": 18,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 126
+        },
+        "takeover": {
+          "windows": 6,
+          "predictions": 6,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 42
+        },
+        "boundary": {
+          "windows": 0,
+          "predictions": 0,
+          "coverage": null,
+          "insufficient_evidence_rate": null,
+          "event_active_seconds": 0
+        }
+      },
+      "participant_median_ranking": {
+        "genuine_actors": 2,
+        "takeover_actors": 2,
+        "roc_auc": null,
+        "eer": null
+      }
+    },
+    "hybrid-scratch": {
+      "control_sessions": 2,
+      "takeover_sessions": 2,
+      "window_far_at_low_cutoff": 0.0,
+      "window_frr_at_low_cutoff": 0.0,
+      "control_session_frr": 0.0,
+      "takeover_session_far": 0.0,
+      "takeover_detection_rate": 1.0,
+      "detected_takeovers": 2,
+      "false_alarms": 0,
+      "false_alarms_per_session": 0.0,
+      "false_alarms_per_genuine_event_active_hour": 0.0,
+      "takeovers_already_restricted": 0,
+      "detection_delay_seconds": {
+        "median": 48.0,
+        "all_detected": [
+          48.0,
+          48.0
+        ]
+      },
+      "evidence": {
+        "genuine": {
+          "windows": 18,
+          "predictions": 18,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 126
+        },
+        "takeover": {
+          "windows": 6,
+          "predictions": 6,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 42
+        },
+        "boundary": {
+          "windows": 0,
+          "predictions": 0,
+          "coverage": null,
+          "insufficient_evidence_rate": null,
+          "event_active_seconds": 0
+        }
+      },
+      "participant_median_ranking": {
+        "genuine_actors": 2,
+        "takeover_actors": 2,
+        "roc_auc": null,
+        "eer": null
+      }
+    },
+    "hybrid-transfer": {
+      "control_sessions": 2,
+      "takeover_sessions": 2,
+      "window_far_at_low_cutoff": 0.0,
+      "window_frr_at_low_cutoff": 0.0,
+      "control_session_frr": 0.0,
+      "takeover_session_far": 0.0,
+      "takeover_detection_rate": 1.0,
+      "detected_takeovers": 2,
+      "false_alarms": 0,
+      "false_alarms_per_session": 0.0,
+      "false_alarms_per_genuine_event_active_hour": 0.0,
+      "takeovers_already_restricted": 0,
+      "detection_delay_seconds": {
+        "median": 48.0,
+        "all_detected": [
+          48.0,
+          48.0
+        ]
+      },
+      "evidence": {
+        "genuine": {
+          "windows": 18,
+          "predictions": 18,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 126
+        },
+        "takeover": {
+          "windows": 6,
+          "predictions": 6,
+          "coverage": 1.0,
+          "insufficient_evidence_rate": 0.0,
+          "event_active_seconds": 42
+        },
+        "boundary": {
+          "windows": 0,
+          "predictions": 0,
+          "coverage": null,
+          "insufficient_evidence_rate": null,
+          "event_active_seconds": 0
+        }
+      },
+      "participant_median_ranking": {
+        "genuine_actors": 2,
+        "takeover_actors": 2,
+        "roc_auc": null,
+        "eer": null
+      }
+    }
+  }
+}

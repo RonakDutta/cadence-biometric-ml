@@ -1,0 +1,143 @@
+"""Launch the local Cadence application from Windows Git Bash."""
+import argparse
+from base64 import urlsafe_b64encode
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNTIME = ROOT / "study-private/local-runtime"
+
+
+def postgres_bin():
+    configured = os.getenv("CADENCE_PG_BIN")
+    if configured:
+        return Path(configured)
+    command = shutil.which("pg_ctl")
+    if command:
+        return Path(command).parent
+    installs = Path(os.getenv("ProgramFiles", "C:/Program Files")) / "PostgreSQL"
+    versions = sorted((path for path in installs.glob("*") if path.name.isdigit()),
+                      key=lambda path: int(path.name), reverse=True)
+    for version in versions:
+        if (version / "bin/pg_ctl.exe").is_file():
+            return version / "bin"
+    raise RuntimeError("Install PostgreSQL or set CADENCE_PG_BIN to its bin directory.")
+
+
+def local_secrets():
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    path = RUNTIME / "secrets.json"
+    if not path.exists():
+        if (RUNTIME / "postgres/PG_VERSION").exists():
+            raise RuntimeError("Restore the local runtime secrets.json for the existing database.")
+        with path.open("x", encoding="utf-8") as stream:
+            json.dump({"database": secrets.token_hex(24), "jwt": secrets.token_hex(32),
+                       "profile": urlsafe_b64encode(secrets.token_bytes(32)).decode()}, stream)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def start_database(credentials, port):
+    binaries = postgres_bin()
+    data = RUNTIME / "postgres"
+    if not (data / "PG_VERSION").exists():
+        password_file = RUNTIME / "init-password"
+        with password_file.open("x", encoding="ascii") as stream:
+            stream.write(credentials["database"] + "\n")
+        try:
+            subprocess.run([binaries / "initdb.exe", "-D", data, "-U", "postgres",
+                            "-A", "scram-sha-256", "--pwfile", password_file,
+                            "--no-locale", "-E", "UTF8"], check=True)
+        finally:
+            password_file.unlink()
+    control = [binaries / "pg_ctl.exe", "-D", data]
+    running = subprocess.run([*control, "status"], stdout=subprocess.DEVNULL).returncode == 0
+    if not running:
+        subprocess.run([*control, "-l", RUNTIME / "postgres.log", "-o",
+                        f"-h 127.0.0.1 -p {port}", "-w", "start"], check=True)
+    connection = [binaries / "psql.exe", "-X", "-v", "ON_ERROR_STOP=1", "-h", "127.0.0.1",
+                  "-p", str(port), "-U", "postgres", "-d", "postgres", "-q", "-w"]
+    for migration in sorted((ROOT / "db/migrations").glob("*.sql")):
+        subprocess.run([*connection, "-f", migration], check=True,
+                       env={**os.environ, "PGPASSWORD": credentials["database"],
+                            "PGOPTIONS": "-c client_min_messages=warning"})
+
+
+def wait_until_ready(url, process):
+    for _ in range(60):
+        if process.poll() is not None:
+            raise RuntimeError(f"Process exited while starting {url}")
+        try:
+            with urlopen(url, timeout=1) as response:
+                if response.status == 200:
+                    return
+        except (OSError, URLError):
+            time.sleep(.5)
+    raise RuntimeError(f"Timed out waiting for {url}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Start services, verify readiness, then exit")
+    args = parser.parse_args()
+    os.chdir(ROOT)
+    try:
+        import fastapi, psycopg, torch, uvicorn, webauthn  # noqa: F401
+    except ImportError as error:
+        raise RuntimeError("Install the Python packages from requirements.txt first.") from error
+    for port in (5193, 8019):
+        with socket.socket() as probe:
+            if probe.connect_ex(("127.0.0.1", port)) == 0:
+                raise RuntimeError(f"Port {port} is already in use. Stop the existing server first.")
+    credentials = local_secrets()
+    port = 55441
+    start_database(credentials, port)
+    if not Path("frontend/node_modules/vite/bin/vite.js").is_file():
+        subprocess.run(["npm.cmd", "--prefix", "frontend", "ci"], check=True)
+    origin = "http://localhost:5193"
+    api = "http://127.0.0.1:8019"
+    environment = {**os.environ, "BBA_DATABASE_URL":
+                   f"postgresql://postgres:{credentials['database']}@127.0.0.1:{port}/postgres",
+                   "BBA_BROWSER_BUNDLE_PATH": "personal", "BBA_BROWSER_ORIGIN": origin,
+                   "BBA_CORS_ORIGINS": origin, "BBA_JWT_SECRET_KEY": credentials["jwt"],
+                   "BBA_BROWSER_PROFILE_KEY": credentials["profile"],
+                   "VITE_API_BASE_URL": f"{api}/api/v1"}
+    environment.setdefault("OMP_NUM_THREADS", "1")
+    environment.setdefault("BBA_BROWSER_NEURAL_PATH", "models/browser-human-kmt")
+    processes = []
+    try:
+        processes.append(subprocess.Popen([sys.executable, "-m", "uvicorn", "backend.app.main:app",
+                                            "--host", "127.0.0.1", "--port", "8019"], env=environment))
+        wait_until_ready(f"{api}/health/ready", processes[-1])
+        processes.append(subprocess.Popen(["node", "node_modules/vite/bin/vite.js", "--host", "127.0.0.1",
+                                            "--port", "5193", "--strictPort"], cwd=ROOT / "frontend",
+                                           env=environment))
+        wait_until_ready("http://127.0.0.1:5193", processes[-1])
+        print(f"Cadence is ready at {origin}/risk-pilot", flush=True)
+        if not args.check:
+            while all(process.poll() is None for process in processes):
+                time.sleep(.5)
+            raise RuntimeError("A Cadence service exited unexpectedly.")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for process in reversed(processes):
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        sys.exit(str(error))

@@ -1,0 +1,20 @@
+{
+  "kmt/kmt_multimodal_siamese.pth": "9f5595c902fd9e8cb6d3e6ae2944ea9e84314f5069a73213e589c5ee8b573d20",
+  "kmt/kmt_multimodal_siamese_exp02.pth": "2814dd54db998322bea25c19b96c70ef72530d42164ecdc56300d482115e1ffe",
+  "kmt/kmt_multimodal_siamese_exp03.pth": "2d2dee515b814263ae5c22658a185fc9085fb3c917136b107df7faad6ff8310a",
+  "kmt/kmt_multimodal_siamese_exp03_best.pth": "5956a6982b5f40123c7ccc6cf63377c8741cb494eff3eb4d92343f6e67c5ee38",
+  "kmt-keyboard/keyboard.pt": "6f2075d7b0cc85d56270e7e55d5f8f0070529892c8480eb876ce91bd4667f54b",
+  "kmt-keyboard/transfer.json": "c27c43af13a5e1bc9da9df84c63ec6d50288c489a09dc963a729015de0692f16",
+  "browser-scripted/transfer/weights.pt": "40fcbf4888537bdea9fe5096c1232487afd33e98f137edd130aba5042e0743cc",
+  "browser-scripted/transfer/manifest.json": "ccfc9c7a4c612c7b583ad2e97bb2734a3590554d9682862467585fbb0b7272ac",
+  "browser-scripted/scratch/weights.pt": "baadddcf5368df49bbdaf01566a8096d75de14a0f0a0f96833e6692e97a22467",
+  "browser-scripted/scratch/manifest.json": "3df414bf8f9e6d2b48173dbbd0e2a8a06177357f6080f11387d7b186cd650262",
+  "browser-human-kmt/keyboard.pt": "231adc4f3679f3909a957d9f056df84310d2fdd0decf07f64b9739d366b2c10f",
+  "browser-human-kmt/pointer.pt": "28ad72f58040dee803a183316098ad2ec6ac37640e93a4300966f41b6d688a03",
+  "browser-human-kmt/manifest.json": "e1bd0eb87711f20c39557d68713dd8c48538a6e6c6519fa13339fc71dc86908b",
+  "browser-human-kmt/evaluation.json": "fac89c5271e5ff36c970c79a72dd2c3cd5ead01775b303baeb0a0ce3c02b26af",
+  "browser-human-kmt-v2/keyboard.pt": "7b96a273a012d0c211962e5a106377948599df43a7f6f1d4b2c631a5cd2d2f7e",
+  "browser-human-kmt-v2/pointer.pt": "31b78da590ca6189cfd7610f90fc54bcb171363f866ed8ab739c94991c6d484a",
+  "browser-human-kmt-v2/manifest.json": "40650e880af0518690764bf41ecbbdaf23f285cd6264320c1fd91642e0fbacb7",
+  "browser-human-kmt-v2/evaluation.json": "1aa3012ad555154be549dd95c43511d51a1a4b0314a76ddd6a7d688c07ba76aa"
+}

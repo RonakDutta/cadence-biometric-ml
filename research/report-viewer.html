@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadence | Research evidence</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0;background:#f6f3ea;color:#162823;font:1rem/1.55 system-ui,sans-serif }
+  header { padding:.8rem max(1.2rem,calc((100% - 68rem)/2));background:#142a23;color:#fff;border-bottom:3px solid #365b4a }
+  main { width:min(68rem,100% - 2.4rem);margin:2rem auto 4rem }
+  h1,h2 { font:500 2rem/1.15 Georgia,serif;margin:0 }
+  h1 { font-size:clamp(2.2rem,6vw,3.35rem);letter-spacing:-.045em }
+  p { margin:.5rem 0 1rem;max-width:68ch }
+  section { margin-top:1.1rem;background:#fdfbf4;border:1px solid #d8ddd1;border-top:3px solid #17634d;padding:1rem;border-radius:4px }
+  input,select { display:block;max-width:100%;font:inherit;margin-top:.3rem }
+  input::file-selector-button,select { border:1px solid #98afa2;background:#fff;color:#162823;padding:.45rem;border-radius:5px }
+  :focus-visible { outline:3px solid #17634d;outline-offset:3px }
+  .controls { display:flex;flex-wrap:wrap;gap:.6rem 1rem;margin:1rem 0 }
+  .table { overflow-x:auto;margin-top:.9rem }
+  table { width:100%;border-collapse:collapse;font-size:.9rem }
+  caption { text-align:left;color:#51635c;padding-bottom:.65rem }
+  th,td { border-block-start:1px solid #d8ddd1;padding:.6rem .65rem;text-align:left;white-space:nowrap }
+  th { color:#184d3a }
+  [role=status] { color:#445a4f;margin-bottom:0 }
+  [role=alert] { color:#7a331d }
+</style>
+<header><strong>Cadence</strong> / Research evidence</header>
+<main>
+  <h1>Review experiment reports</h1>
+  <p>Open aggregate reports from the closure evidence archive. Files stay in this browser tab. Use the participant tools separately for study exports.</p>
+  <section>
+    <label for="files"><strong>Choose aggregate report files</strong></label>
+    <input id="files" type="file" accept=".json,application/json" multiple>
+    <p id="message" role="status">Accepts the KMT closure report and runtime summary JSONs.</p>
+    <p id="error" role="alert"></p>
+  </section>
+  <section id="kmt" hidden>
+    <h2>KMT development folds</h2>
+    <p>Native KMT task, five enrollment samples. Modality stress removes one stream from existing probes. These comparisons reuse development folds.</p>
+    <div class="controls">
+      <label for="mode">Input condition<select id="mode">
+        <option value="both">Keyboard and pointer</option><option value="keyboard">Keyboard only</option>
+        <option value="pointer">Pointer only</option>
+      </select></label>
+      <label for="target">Calibration FAR target<select id="target"><option value=".05">5%</option><option value=".01">1%</option></select></label>
+    </div>
+    <div id="models" class="table" tabindex="0" aria-label="Model comparisons"></div>
+  </section>
+  <section id="runtime" hidden>
+    <h2>Local software workload</h2>
+    <p>Measured using the synthetic browser smoke bundle. Timing covers the capture ticket and scoring request pair.</p>
+    <div id="load" class="table" tabindex="0" aria-label="Runtime runs"></div>
+  </section>
+</main>
+<script>
+  const el = (id) => document.getElementById(id);
+  const names = {
+    statistical_clean_cutoff: "Statistical, clean cutoff", fusion_clean_cutoff: "Original fusion, clean cutoff",
+    fusion_mode_cutoff: "Original fusion, condition cutoff", dropout_mode_cutoff: "Dropout fusion, condition cutoff",
+    mode_statistical: "Independent statistical fit", mode_neural: "Mode-specific neural score",
+    full: "Full embedding", centered_full: "Centered full embedding", pca2: "PCA-2", pca8: "PCA-8",
+    abstain: "Abstention reference",
+  };
+  const variants = {"before_2threads":"Phase 3 · 2 Torch threads", "after_2threads":"Closure · 2 Torch threads",
+                    "after_1thread":"Closure · 1 Torch thread"};
+  const fields = ["auc", "far", "frr", "insufficient_signal", "genuine_step_up"];
+  const pct = (n) => Number.isFinite(n) ? (100 * n).toFixed(2) + "%" : "—";
+  const number = (n, places = 2) => Number.isFinite(n) ? n.toFixed(places) : "—";
+  const rate = (n) => n === null || n === undefined || Number.isFinite(n) && n >= 0 && n <= 1;
+  let development = [];
+  let runtime = [];
+
+  function readKmt(report) {
+    if (report.format !== "kmt-closure-v1" || !String(report.evidence).startsWith("kmt-owner-disjoint-development") ||
+        !Array.isArray(report.runs) || !report.runs.length) return null;
+    const rows = report.runs.flatMap((run) => Array.isArray(run.observations) ? run.observations : [null]);
+    if (!rows.length || rows.some((row) => !row || !["both","keyboard","pointer"].includes(row.mode) ||
+        ![.01,.05].includes(row.target_far) || !row.arms || !Object.keys(row.arms).some((key) => Object.hasOwn(names,key)) ||
+        Object.values(row.arms).some((entry) => entry && !fields.every((field) => rate(entry[field]))))) return null;
+    return rows;
+  }
+
+  function readRun(report) {
+    const load = report.load;
+    if (!Object.hasOwn(variants,report.label) || !load || ![2,4].includes(load.workers) ||
+        ![load.requested_windows, load.success_per_sec, load.offered_per_sec, load.total_roundtrip?.p50_ms,
+          load.total_roundtrip?.p95_ms, load.responses?.["200:ok"]].every((value) => Number.isFinite(value) && value >= 0) ||
+        load.responses["200:ok"] > load.requested_windows || !report.server_stages_by_status) return null;
+    return [variants[report.label], load.workers, load.requested_windows, load.responses["200:ok"],
+      load.requested_windows - load.responses["200:ok"], number(load.total_roundtrip.p50_ms),
+      number(load.total_roundtrip.p95_ms), number(load.success_per_sec)];
+  }
+
+  function table(host, caption, headings, rows) {
+    const table = document.createElement("table");
+    table.createCaption().textContent = caption;
+    const head = table.createTHead().insertRow();
+    for (const title of headings) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = title;
+      head.append(th);
+    }
+    const body = table.createTBody();
+    for (const row of rows) {
+      const tr = body.insertRow();
+      for (const value of row) tr.insertCell().textContent = value;
+    }
+    host.replaceChildren(table);
+  }
+
+  function show() {
+    el("kmt").hidden = !development.length;
+    el("runtime").hidden = !runtime.length;
+    const group = development.filter((row) => row.mode === el("mode").value && row.target_far === Number(el("target").value));
+    if (development.length) {
+      const rows = Object.entries(names).flatMap(([key,label]) => {
+        const runs = group.map((row) => row.arms[key]).filter(Boolean);
+        if (!runs.length) return [];
+        const values = fields.map((field) => runs.map((value) => value[field]).filter(Number.isFinite))
+          .map((values) => values.length ? values.reduce((a,b) => a+b,0) / values.length : null);
+        return [[label, number(values[0],3), pct(values[1]), pct(values[2]),
+          pct(values[3] === null ? null : 1 - values[3]), pct(values[4])]];
+      });
+      table(el("models"), group.length + " crossed assessments. FAR and FRR apply to scored attempts.",
+        ["Model and cutoff","AUC","FAR","FRR","Scored coverage","Genuine step-up"], rows);
+    }
+    if (runtime.length) table(el("load"), "Each row is one measured run.",
+      ["Variant","Workers","Offered","Successful","Rejected","p50 ms","p95 ms","Successful/s"], runtime);
+  }
+
+  el("mode").addEventListener("change",show);
+  el("target").addEventListener("change",show);
+  let selection = 0;
+  el("files").addEventListener("change", async (event) => {
+    const id = ++selection;
+    const files = Array.from(event.target.files);
+    let rejected = 0;
+    let accepted = 0;
+    const selectedRuns = [];
+    let selectedKmt = [];
+    for (const file of files) {
+      try {
+        if (file.size > 2_000_000) throw new Error("File too large");
+        const data = JSON.parse(await file.text());
+        const models = readKmt(data);
+        const run = readRun(data);
+        if (!models && !run) throw new Error("Unknown report");
+        if (models) selectedKmt = models;
+        if (run) selectedRuns.push(run);
+        accepted += 1;
+      } catch { rejected += 1; }
+    }
+    if (id !== selection) return;
+    development = selectedKmt;
+    runtime = selectedRuns;
+    show();
+    el("message").textContent = accepted ? accepted + " aggregate report files opened." : "No aggregate reports opened.";
+    el("error").textContent = rejected ? rejected + " files could not be opened as supported aggregate reports." : "";
+  });
+</script>
+</html>

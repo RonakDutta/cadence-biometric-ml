@@ -53,6 +53,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from typing import Tuple
+from urllib.parse import urlsplit
 
 DEFAULT_CHECKPOINT_PATH = "models/siamese_behavioral_encoder.pt"
 DEFAULT_PREPROCESSING_ARTIFACT_PATH = "models/behavioral_preprocessing.json"
@@ -126,6 +127,16 @@ class Settings:
     jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     jwt_access_token_expire_minutes: int = DEFAULT_JWT_ACCESS_TOKEN_EXPIRE_MINUTES
     log_level: str = DEFAULT_LOG_LEVEL
+    browser_bundle_path: str = ""
+    browser_origin: str = ""
+    browser_profile_key: str = ""
+    browser_inference_slots: int = 2
+    browser_inference_timeout_ms: int = 2000
+    browser_risk_policy_path: str = ""
+    browser_neural_path: str = ""
+    browser_neural_promote: bool = False
+    browser_neural_shadow_arm: str = ""
+    browser_study_source: str = "browser-participants"
 
     # -- validation ----------------------------------------------------------
 
@@ -182,6 +193,33 @@ class Settings:
             )
         if not isinstance(self.log_level, str):
             raise ValueError("Settings.log_level must be a string")
+        if not 50 <= self.browser_inference_timeout_ms <= 10000:
+            raise ValueError("browser_inference_timeout_ms must be between 50 and 10000")
+        if not 1 <= self.browser_inference_slots <= 8:
+            raise ValueError("browser_inference_slots must be between 1 and 8")
+        if self.browser_risk_policy_path and self.browser_bundle_path != "personal":
+            raise ValueError("browser risk policy requires the personal browser model")
+        if (self.browser_neural_path and self.browser_bundle_path != "personal") or (self.browser_neural_promote and not self.browser_neural_path):
+            raise ValueError("configure a neural artifact with the adaptive browser service")
+        if self.browser_neural_shadow_arm not in {"", "scratch", "transfer"}:
+            raise ValueError("browser neural shadow arm must be scratch or transfer")
+        if self.browser_study_source not in {"browser-participants", "scripted-fixture"} or (
+                self.environment == "production" and self.browser_study_source == "scripted-fixture"):
+            raise ValueError("invalid browser study source for this environment")
+        if self.environment == "production" and self.browser_bundle_path == "personal" and not self.browser_risk_policy_path:
+            raise ValueError("production adaptive authentication requires a browser risk policy file")
+        if any((self.browser_bundle_path, self.browser_origin, self.browser_profile_key)):
+            if not all((self.browser_bundle_path, self.browser_origin, self.browser_profile_key,
+                        self.database_url, self.jwt_secret_key)):
+                raise ValueError("browser pilot requires bundle, origin, profile key, database and JWT secret")
+            origin = urlsplit(self.browser_origin)
+            if (not origin.hostname or origin.username is not None or origin.password is not None
+                    or any((origin.path, origin.query, origin.fragment))
+                    or self.browser_origin not in self.cors_origins
+                    or (origin.scheme != "https"
+                        and not (origin.scheme == "http" and origin.hostname == "localhost"
+                                 and self.environment != "production"))):
+                raise ValueError("browser pilot origin must be an allowed exact HTTPS origin or local development localhost")
         normalized_log_level = self.log_level.strip().upper()
         if normalized_log_level not in _VALID_LOG_LEVELS:
             raise ValueError(
@@ -242,6 +280,17 @@ class Settings:
             ),
             log_level=os.environ.get("BBA_LOG_LEVEL", "").strip().upper()
             or fields["log_level"].default,
+            browser_bundle_path=os.environ.get("BBA_BROWSER_BUNDLE_PATH", ""),
+            browser_origin=os.environ.get("BBA_BROWSER_ORIGIN", ""),
+            browser_profile_key=os.environ.get("BBA_BROWSER_PROFILE_KEY", ""),
+            browser_inference_slots=int(os.environ.get("BBA_BROWSER_INFERENCE_SLOTS", "2")),
+            browser_inference_timeout_ms=int(os.environ.get("BBA_BROWSER_INFERENCE_TIMEOUT_MS", "2000")),
+            browser_risk_policy_path=os.environ.get("BBA_BROWSER_RISK_POLICY_PATH", ""),
+            browser_neural_path=os.environ.get("BBA_BROWSER_NEURAL_PATH", ""),
+            browser_neural_promote=_parse_bool(os.environ.get("BBA_BROWSER_NEURAL_PROMOTE", "false")),
+            browser_neural_shadow_arm=os.environ.get("BBA_BROWSER_NEURAL_SHADOW_ARM", ""),
+            browser_study_source=os.environ.get("BBA_BROWSER_STUDY_SOURCE", "browser-participants"),
+
         )
 
     # -- privacy -------------------------------------------------------------
@@ -251,7 +300,7 @@ class Settings:
         parts = []
         for name in self.__dataclass_fields__:
             value = getattr(self, name)
-            if name in ("database_url", "jwt_secret_key") and value:
+            if name in ("database_url", "jwt_secret_key", "browser_profile_key") and value:
                 value = "<redacted>"
                 parts.append("{}={}".format(name, value))
             else:

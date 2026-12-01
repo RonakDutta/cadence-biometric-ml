@@ -421,7 +421,7 @@ test("86. the export module does not import the API client", () => {
     "utf8"
   );
   const importLines = source
-    .split("\n")
+    .split(/\r?\n/)
     .map((line) => line.replace(/^\s*(\*|\/\/).*$/, ""))
     .filter((line) => /^\s*import\s|require\(/.test(line));
   assert.deepEqual(importLines, [], "sessionExport must stay dependency-free");

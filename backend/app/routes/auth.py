@@ -21,9 +21,12 @@ it has credentials). The protected resources are enrollment and verification.
 
 from __future__ import annotations
 
+from threading import BoundedSemaphore
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
+
+from backend.app.auth.dependencies import CurrentUser, get_current_user
 
 from backend.app.auth.errors import InvalidCredentialsError
 from backend.app.auth.schemas import (
@@ -34,13 +37,25 @@ from backend.app.auth.schemas import (
 )
 from backend.app.auth.security import create_access_token, hash_password, verify_password
 from backend.app.dependencies import get_settings, get_user_repository
+from backend.app.errors import AppError
 from backend.app.repositories.user_repository import UserRecord, UserRepository
 from backend.app.services.profile_store import utc_now
+
+
+# Fixed dummy verifier, generated from random input. A login with no user
+# always fails even if password verification against this value succeeds.
+_DUMMY_HASH = "$argon2id$v=19$m=65536,t=3,p=4$iQvErpbpTEqmAh2axv1bPg$oues9llxLbaX40KpLES0NDEavBj7QCcOgzpOVQCy8jI"
 
 
 def build_versioned_router(prefix: str) -> APIRouter:
     """Build the authentication router under ``prefix`` (e.g. ``/api/v1``)."""
     api = APIRouter(prefix=prefix, tags=["auth"])
+    password_slots = BoundedSemaphore(4)
+
+    def acquire_password_slot():
+        if not password_slots.acquire(blocking=False):
+            raise AppError("auth_busy", "Try the authentication request again.", 503)
+
 
     @api.post(
         "/auth/register",
@@ -53,11 +68,16 @@ def build_versioned_router(prefix: str) -> APIRouter:
         payload: RegisterRequest,
         repository: UserRepository = Depends(get_user_repository),  # noqa: B008
     ) -> UserResponse:
+        acquire_password_slot()
+        try:
+            password_hash = hash_password(payload.password)
+        finally:
+            password_slots.release()
         timestamp = utc_now()
         user = UserRecord(
             id=str(uuid.uuid4()),
             username=payload.username,
-            password_hash=hash_password(payload.password),
+            password_hash=password_hash,
             created_at=timestamp,
             updated_at=timestamp,
         )
@@ -82,11 +102,24 @@ def build_versioned_router(prefix: str) -> APIRouter:
         settings=Depends(get_settings),  # noqa: B008
     ) -> TokenResponse:
         user = repository.get_by_username(payload.username)
-        # Constant response for both branches; do not reveal which failed.
-        if user is None or not verify_password(payload.password, user.password_hash):
+        acquire_password_slot()
+        try:
+            valid = verify_password(payload.password, user.password_hash if user else _DUMMY_HASH)
+        finally:
+            password_slots.release()
+        if user is None or not valid:
             raise InvalidCredentialsError()
         token = create_access_token(settings, subject=user.id)
         return TokenResponse(access_token=token, token_type="bearer")
+
+    @api.post("/auth/logout", status_code=204, response_class=Response,
+              summary="Revoke the current bearer session")
+    def _logout(
+        user: CurrentUser = Depends(get_current_user),
+        repository: UserRepository = Depends(get_user_repository),
+    ) -> Response:
+        repository.revoke_session(user.id, user.session_id, user.expires_at)
+        return Response(status_code=204)
 
     return api
 

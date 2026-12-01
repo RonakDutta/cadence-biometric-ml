@@ -41,6 +41,7 @@ application instance). Tests replace them with ``app.dependency_overrides``.
 
 from __future__ import annotations
 
+from threading import Lock
 from typing import Any
 
 from fastapi import Request
@@ -64,6 +65,9 @@ from backend.app.services.ml_service import BehavioralMLService
 from backend.app.services.profile_store import InMemoryProfileStore
 
 
+_ml_init_lock = Lock()
+_user_init_lock = Lock()
+
 def get_settings(request: Request) -> Settings:
     """Resolve the application :class:`Settings` from ``app.state``.
 
@@ -80,9 +84,11 @@ def get_ml_service(request: Request) -> BehavioralMLService:
     """Resolve the shared (lazy) inference-only ML service for this app."""
     service = getattr(request.app.state, "ml_service", None)
     if not isinstance(service, BehavioralMLService):
-        settings = get_settings(request)
-        service = BehavioralMLService.from_settings(settings)
-        request.app.state.ml_service = service
+        with _ml_init_lock:
+            service = getattr(request.app.state, "ml_service", None)
+            if not isinstance(service, BehavioralMLService):
+                service = BehavioralMLService.from_settings(get_settings(request))
+                request.app.state.ml_service = service
     return service
 
 
@@ -115,12 +121,13 @@ def get_user_repository(request: Request) -> UserRepository:
     """
     repository = getattr(request.app.state, "user_repository", None)
     if repository is None:
-        settings = get_settings(request)
-        if getattr(settings, "database_url", ""):
-            repository = PostgresUserRepository.from_settings(settings)
-        else:
-            repository = InMemoryUserRepository()
-        request.app.state.user_repository = repository
+        with _user_init_lock:
+            repository = getattr(request.app.state, "user_repository", None)
+            if repository is None:
+                settings = get_settings(request)
+                repository = (PostgresUserRepository.from_settings(settings)
+                              if settings.database_url else InMemoryUserRepository())
+                request.app.state.user_repository = repository
     return repository
 
 

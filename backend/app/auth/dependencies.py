@@ -49,6 +49,7 @@ class CurrentUser:
     id: str
     username: str
     session_id: str = ""
+    expires_at: int = 0
 
 
 def _session_id_from_token(raw_token: str) -> str:
@@ -88,7 +89,8 @@ def get_current_user(
     settings = get_settings(request)
     claims = decode_access_token(settings, credentials.credentials)
 
-    user = get_user_repository(request).get_by_id(claims["sub"])
+    session_id = _session_id_from_token(credentials.credentials)
+    user = get_user_repository(request).get_session_user(claims["sub"], session_id)
     if user is None:
         # A correctly signed token for a user that no longer exists is not a
         # valid identity.
@@ -97,7 +99,8 @@ def get_current_user(
     return CurrentUser(
         id=user.id,
         username=user.username,
-        session_id=_session_id_from_token(credentials.credentials),
+        session_id=session_id,
+        expires_at=int(claims["exp"]),
     )
 
 

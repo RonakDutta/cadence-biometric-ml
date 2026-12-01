@@ -12,6 +12,7 @@ const assert = require("node:assert/strict");
 
 const { createSessionStore, STORAGE_KEY } = require("../frontend/src/auth.js");
 const {
+  normalizeApiBaseUrl,
   registerAccount,
   loginAccount,
   enrollSessions,
@@ -121,6 +122,25 @@ test("25. auth store emits to subscribers on change", () => {
 });
 
 /* --------------------------- API client ----------------------------- */
+
+test("25b. normalizeApiBaseUrl strips Git Bash / MSYS Windows drive mangling", () => {
+  assert.equal(
+    normalizeApiBaseUrl("C:/Program Files/Git/api/v1"),
+    "/api/v1"
+  );
+  assert.equal(
+    normalizeApiBaseUrl("C:\\Program Files\\Git\\api\\v1"),
+    "/api/v1"
+  );
+  assert.equal(normalizeApiBaseUrl("/api/v1/"), "/api/v1");
+  assert.equal(normalizeApiBaseUrl("/api/v1"), "/api/v1");
+  assert.equal(
+    normalizeApiBaseUrl("http://localhost:8000/api/v1"),
+    "http://localhost:8000/api/v1"
+  );
+  assert.equal(normalizeApiBaseUrl(null), "http://localhost:8000/api/v1");
+  assert.equal(normalizeApiBaseUrl(""), "http://localhost:8000/api/v1");
+});
 
 test("26. registerAccount posts credentials and returns the user", async () => {
   await withFetch(async (url, init) => {

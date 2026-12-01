@@ -12,11 +12,13 @@
  * carries identity fields (user_ref) or key identities.
  */
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { useAuth, logOut } from "../auth.js";
+import { useAuth, expireSession } from "../auth.js";
 import { continuousVerify, getContinuousSessionState } from "../api.js";
+import { useLegacyRequest } from "../enrollment/useLegacyRequest.js";
 import { useCollector } from "./useCollector.js";
 import {
   CONTINUOUS_STATES,
+  WINDOW_LIMITS,
   buildContinuousWindow,
   canSubmitWindow,
   continuousReducer,
@@ -33,19 +35,22 @@ function errorText(outcome) {
     return "Your session has expired. Please log in again.";
   }
   if (outcome.code === "profile_not_found") {
-    return "No behavioral profile exists for this account yet. Enroll first to build your profile.";
+    return "This account has no lab profile yet. Complete legacy enrollment before trying again.";
   }
   if (outcome.code === "invalid_session" || outcome.status === 422) {
     return "The captured window was rejected as invalid. Record a window with keyboard and mouse activity, then try again.";
   }
-  if (outcome.status === 503) {
-    return "Behavioral service unavailable. Please try again later.";
+  if (outcome.status === 429 || outcome.status === 503) {
+    return "The lab is temporarily unavailable. Give it a moment, then start a new window.";
   }
   if (outcome.status === 500 || outcome.status === 502) {
-    return "Unexpected server error. Please try again.";
+    return "The lab could not compare this window. Try with a new window.";
+  }
+  if (outcome.code === "timeout") {
+    return "The comparison timed out. Start a new window and try again.";
   }
   if (outcome.status === 0) {
-    return "Unable to reach the behavioral service. Please try again.";
+    return "Could not reach the lab. Check your connection, then start a new window.";
   }
   return "Continuous verification failed. Please try again.";
 }
@@ -58,8 +63,9 @@ export const WINDOW_CAP_LABELS = {
 };
 
 export function useContinuousVerification() {
-  const auth = useAuth();
-  const collector = useCollector();
+  const token = useAuth()?.token;
+  const send = useLegacyRequest(token);
+  const collector = useCollector({ feedbackCaps: WINDOW_LIMITS });
   const [machine, dispatch] = useReducer(continuousReducer, undefined, initialState);
   const [error, setError] = useState(null);
   const [errorCode, setErrorCode] = useState(null);
@@ -124,13 +130,13 @@ export function useContinuousVerification() {
     restoreCoordinatorRef.current = createRestoreCoordinator();
   }
   useEffect(() => {
-    const token = auth ? auth.token : null;
     if (!token) {
       return undefined;
     }
-    return restoreSessionState(restoreCoordinatorRef.current, {
+    const request = new AbortController();
+    const dispose = restoreSessionState(restoreCoordinatorRef.current, {
       token,
-      fetchState: getContinuousSessionState,
+      fetchState: (args) => getContinuousSessionState({ ...args, signal: request.signal }),
       onRestored(result) {
         dispatch({
           type: "RESTORE",
@@ -140,34 +146,28 @@ export function useContinuousVerification() {
         });
       },
       onUnauthorized() {
-        logOut();
+        expireSession(token);
       },
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth ? auth.token : null]);
+    return () => {
+      dispose();
+      request.abort();
+    };
+  }, [token]);
 
   const startWindow = useCallback(() => {
+    const current = collectorRef.current;
+    if (current.status === "stopped") current.clear();
+    if (!current.start()) return;
     setError(null);
     setErrorCode(null);
     setCapReason(null);
     dispatch({ type: "START" });
-    collector.start();
-  }, [collector]);
+  }, []);
 
   const finishWindow = useCallback(() => {
-    if (collector.status === "running") {
-      collector.stop();
-    }
-  }, [collector]);
-
-  const resetWindow = useCallback(() => {
-    setError(null);
-    setErrorCode(null);
-    setCapReason(null);
-    setSubmitting(false);
-    dispatch({ type: "RESET" });
-    collector.clear();
-  }, [collector]);
+    collectorRef.current.stop();
+  }, []);
 
   const submitWindow = useCallback(async () => {
     const c = collectorRef.current;
@@ -189,11 +189,12 @@ export function useContinuousVerification() {
     setErrorCode(null);
     dispatch({ type: "VERIFY", window: session });
 
-    const token = auth ? auth.token : null;
-    const outcome = await continuousVerify({
+    const outcome = await send((signal) => continuousVerify({
       session: buildContinuousWindow(session),
       token,
-    });
+      signal,
+    }));
+    if (!outcome) return;
     setSubmitting(false);
 
     if (outcome.ok) {
@@ -211,12 +212,14 @@ export function useContinuousVerification() {
     }
 
     if (outcome.status === 401) {
-      logOut();
+      expireSession(token);
+      return;
     }
     setError(errorText(outcome));
     setErrorCode(outcome.code);
+    collectorRef.current.clear();
     dispatch({ type: "RESET" });
-  }, [auth, machine.state, machine.window]);
+  }, [token, send, machine.state, machine.window]);
 
   return {
     state: machine.state,
@@ -230,11 +233,8 @@ export function useContinuousVerification() {
     captureStatus: collector.status,
     keyboardCount: collector.keyboardCount,
     mouseCount: collector.mouseCount,
-    lastEvent: collector.lastEvent,
-    sessionId: collector.sessionId,
     startWindow,
     finishWindow,
     submitWindow,
-    resetWindow,
   };
 }

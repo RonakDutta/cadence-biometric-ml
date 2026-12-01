@@ -3,6 +3,8 @@ import StatusCard from "../components/StatusCard.jsx";
 import Controls from "../components/Controls.jsx";
 import TypeZone from "../components/TypeZone.jsx";
 import PrivacyNotice from "../components/PrivacyNotice.jsx";
+import PublicHeader from "../components/PublicHeader.jsx";
+import { Link } from "../router.jsx";
 
 export default function CollectorPage() {
   const {
@@ -19,13 +21,12 @@ export default function CollectorPage() {
   } = useCollector();
 
   return (
-    <div className="container">
+    <div className="public-page">
+      <PublicHeader />
+      <main className="container collector-workspace" id="main-content">
       <header className="app-header">
-        <h1>Behavioral Biometric Authentication</h1>
-        <p className="subtitle">
-          Phase 2 — Browser-based Keyboard &amp; Mouse Data Collector{" "}
-          <span className="badge">DEV / TEST ONLY</span>
-        </p>
+        <h1>Local collector</h1>
+        <p className="subtitle">Inspect and export a local capture from the legacy lab. Start collection only when you are ready. Use made-up input for testing.</p>
       </header>
 
       <StatusCard
@@ -50,8 +51,9 @@ export default function CollectorPage() {
       <PrivacyNotice />
 
       <footer className="footer">
-        <p>College project — development interface, not for production use.</p>
+        <Link to="/study">Open the participant study</Link>
       </footer>
+      </main>
     </div>
   );
 }

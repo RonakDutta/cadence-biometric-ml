@@ -50,6 +50,7 @@ from backend.app.repositories.errors import (
     DatabaseUnavailableError,
 )
 from backend.app.repositories.postgres_profile_repository import (
+    iso_timestamp,
     is_unique_violation,
     raise_for_database_error,
 )
@@ -114,8 +115,7 @@ def _to_iso(value: Any) -> str:
     """Render a driver timestamp (or ISO string) as ISO-8601 text."""
     if value is None:
         raise DatabaseOperationError("user timestamps are missing")
-    iso = getattr(value, "isoformat", None)
-    return iso() if iso else str(value)
+    return iso_timestamp(value)
 
 
 def row_to_user(row: Tuple[Any, ...]) -> UserRecord:
@@ -245,6 +245,35 @@ class PostgresUserRepository(UserRepository):
             lambda conn: conn.execute(SELECT_USER_BY_ID_SQL, (user_id,)).fetchone()
         )
         return row_to_user(row) if row is not None else None
+
+    def get_session_user(self, user_id: str, session_id: str) -> Optional[UserRecord]:
+        row = self._run(lambda conn: conn.execute(
+            """
+            SELECT id, username, password_hash, created_at, updated_at
+            FROM users WHERE id = %s AND NOT EXISTS (
+                SELECT 1 FROM revoked_auth_sessions AS revoked
+                WHERE revoked.user_id = users.id AND revoked.session_id = %s
+                  AND revoked.expires_at > now()
+            )
+            """, (user_id, session_id),
+        ).fetchone())
+        return row_to_user(row) if row else None
+
+    def revoke_session(self, user_id: str, session_id: str, expires_at: int) -> None:
+        from backend.app.repositories.session_guard import lock_session
+
+        def revoke(connection):
+            with connection.transaction():
+                lock_session(connection, user_id, session_id)
+                connection.execute(
+                    """
+                    INSERT INTO revoked_auth_sessions (user_id, session_id, expires_at)
+                    VALUES (%s, %s, to_timestamp(%s))
+                    ON CONFLICT DO NOTHING
+                    """, (user_id, session_id, expires_at),
+                )
+
+        self._run(revoke)
 
     def contains_username(self, username: str) -> bool:
         row = self._run(

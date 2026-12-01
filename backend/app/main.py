@@ -59,7 +59,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     phases.
     """
     logger.info("%s v%s starting (environment=%s)", app.title, app.version, app.state.settings.environment)
-    yield
+    try:
+        yield
+    finally:
+        pilot = getattr(app.state, "browser_pilot", None)
+        if pilot is not None:
+            pilot.close()
     logger.info("%s v%s stopped", app.title, app.version)
 
 
@@ -113,6 +118,10 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     app.include_router(auth.build_versioned_router(settings.api_prefix))
     app.include_router(verification.build_versioned_router(settings.api_prefix))
 
+    if settings.browser_bundle_path:
+        from backend.app.routes.browser_pilot import install
+
+        install(app, settings)
     return app
 
 

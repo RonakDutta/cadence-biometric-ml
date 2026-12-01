@@ -1,0 +1,5 @@
+# Local evaluation and optional browser smoke tooling.
+scikit-learn>=1.4,<2
+playwright>=1.49,<2
+psutil>=5.9,<8
+matplotlib>=3.7,<4

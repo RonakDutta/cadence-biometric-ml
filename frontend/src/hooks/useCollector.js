@@ -1,14 +1,3 @@
-/*
- * Behavioral Biometric Authentication — Phase 2
- * React hook wrapping the collector logic for the UI.
- *
- * All behavioral collection logic lives in lib/collector.js. This hook
- * only owns a BehavioralSession instance, attaches window-level listeners
- * while a session is running, and exposes React state + actions.
- *
- * Privacy: this file reads only clientX/clientY. It never reads or stores
- * typed text, input values, clipboard content, cookies, or DOM content.
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BehavioralSession, now } from "../lib/collector.js";
 
@@ -18,152 +7,138 @@ const STATUS_LABELS = {
   stopped: "Stopped — ready to export",
 };
 
-export function useCollector() {
-  const sessionRef = useRef(new BehavioralSession());
+const DISPLAY_INTERVAL_MS = 100;
 
-  const [status, setStatus] = useState("idle"); // idle | running | stopped
+/** Store accepted legacy events immediately and update the visual readout less often. */
+export function useCollector({ feedbackCaps } = {}) {
+  const sessionRef = useRef(null);
+  if (sessionRef.current === null) sessionRef.current = new BehavioralSession();
+
+  const [status, setStatus] = useState("idle");
   const [sessionId, setSessionId] = useState(null);
-  const [keyboardCount, setKeyboardCount] = useState(0);
-  const [mouseCount, setMouseCount] = useState(0);
-  const [lastEvent, setLastEvent] = useState("ready — press Start Collection");
+  const [display, setDisplay] = useState({
+    keyboardCount: 0, mouseCount: 0, lastEvent: "ready — press Start Collection",
+  });
   const [session, setSession] = useState(null);
 
-  const refreshFromSession = useCallback(() => {
-    const c = sessionRef.current;
-    const sess = c.getSession();
-    setSession(sess);
-    if (sess) {
-      setSessionId(sess.session_id);
-      setKeyboardCount(sess.keyboard_events.length);
-      setMouseCount(sess.mouse_events.length);
-    } else {
-      setSessionId(null);
-      setKeyboardCount(0);
-      setMouseCount(0);
-    }
-  }, []);
-
-  const record = useCallback(() => {
-    const c = sessionRef.current;
-    setKeyboardCount(c.keyboardEventCount());
-    setMouseCount(c.mouseEventCount());
+  const refreshFromSession = useCallback((lastEvent) => {
+    const collector = sessionRef.current;
+    const snapshot = collector.getSession();
+    setSession(snapshot);
+    setSessionId(snapshot?.session_id ?? null);
+    setDisplay({
+      keyboardCount: collector.keyboardEventCount(), mouseCount: collector.mouseEventCount(), lastEvent,
+    });
   }, []);
 
   const start = useCallback(() => {
-    if (!sessionRef.current.start()) {
-      return false;
-    }
+    if (!sessionRef.current.start()) return false;
     setStatus("running");
-    setLastEvent("session started — type and move your mouse");
-    refreshFromSession();
+    refreshFromSession("session started — type and move your mouse");
     return true;
   }, [refreshFromSession]);
 
   const stop = useCallback(() => {
-    if (!sessionRef.current.stop()) {
-      return false;
-    }
+    if (!sessionRef.current.stop()) return false;
     setStatus("stopped");
-    setLastEvent("session stopped");
-    refreshFromSession();
+    refreshFromSession("session stopped");
     return true;
   }, [refreshFromSession]);
 
   const download = useCallback(() => {
-    const c = sessionRef.current;
-    const json = c.exportJSON();
-    const sess = c.getSession();
-    if (!json || !sess) {
-      return false;
-    }
+    const collector = sessionRef.current;
+    const json = collector.exportJSON();
+    const snapshot = collector.getSession();
+    if (!json || !snapshot) return false;
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "behavioral-session-" + sess.session_id + ".json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "behavioral-session-" + snapshot.session_id + ".json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    setLastEvent("session exported to JSON");
+    setDisplay((previous) => ({ ...previous, lastEvent: "session exported to JSON" }));
     return true;
   }, []);
 
   const clear = useCallback(() => {
     sessionRef.current.clear();
     setStatus("idle");
-    setSessionId(null);
-    setKeyboardCount(0);
-    setMouseCount(0);
-    setSession(null);
-    setLastEvent("ready — press Start Collection");
+    refreshFromSession("ready — press Start Collection");
     return true;
-  }, []);
+  }, [refreshFromSession]);
 
-  /* ---- window listeners (attached only while running) ---------------- */
   useEffect(() => {
-    if (status !== "running") {
-      return undefined;
+    if (status !== "running") return undefined;
+    const collector = sessionRef.current;
+    let timer = null;
+    let eventType;
+    let firstValue;
+    let secondValue;
+    let notifiedCap = false;
+
+    function publish() {
+      clearTimeout(timer);
+      timer = null;
+      if (!collector.isRunning()) return;
+      const lastEvent = secondValue === undefined
+        ? eventType + " @" + firstValue.toFixed(3)
+        : eventType + " (" + firstValue + ", " + secondValue + ")";
+      setDisplay({
+        keyboardCount: collector.keyboardEventCount(), mouseCount: collector.mouseEventCount(), lastEvent,
+      });
     }
-    const c = sessionRef.current;
 
-    const onKeyDown = () => {
-      const ts = now();
-      if (c.addKeyboardEvent("keydown", ts)) {
-        setLastEvent("keydown @" + ts.toFixed(3));
-        record();
+    function report(type, first, second) {
+      eventType = type;
+      firstValue = first;
+      secondValue = second;
+      // Continuous checks use these counters for their existing early-stop limits.
+      if (feedbackCaps && !notifiedCap) {
+        const keyboard = collector.keyboardEventCount();
+        const mouse = collector.mouseEventCount();
+        if (keyboard >= feedbackCaps.MAX_KEYBOARD_EVENTS || mouse >= feedbackCaps.MAX_MOUSE_EVENTS
+          || keyboard + mouse >= feedbackCaps.MAX_TOTAL_EVENTS) {
+          notifiedCap = true;
+          publish();
+          return;
+        }
       }
+      if (timer === null) timer = setTimeout(publish, DISPLAY_INTERVAL_MS);
+    }
+
+    const onKey = (event) => {
+      const timestamp = now();
+      if (collector.addKeyboardEvent(event.type, timestamp)) report(event.type, timestamp);
     };
-    const onKeyUp = () => {
-      const ts = now();
-      if (c.addKeyboardEvent("keyup", ts)) {
-        setLastEvent("keyup @" + ts.toFixed(3));
-        record();
-      }
-    };
-    const onMouseMove = (e) => {
-      const ts = now();
-      if (c.addMouseEvent("mousemove", e.clientX, e.clientY, ts)) {
-        setLastEvent("mousemove (" + e.clientX + ", " + e.clientY + ")");
-        record();
-      }
-    };
-    const onMouseDown = (e) => {
-      const ts = now();
-      if (c.addMouseEvent("mousedown", e.clientX, e.clientY, ts)) {
-        setLastEvent("mousedown (" + e.clientX + ", " + e.clientY + ")");
-        record();
-      }
-    };
-    const onMouseUp = (e) => {
-      const ts = now();
-      if (c.addMouseEvent("mouseup", e.clientX, e.clientY, ts)) {
-        setLastEvent("mouseup (" + e.clientX + ", " + e.clientY + ")");
-        record();
+    const onMouse = (event) => {
+      if (collector.addMouseEvent(event.type, event.clientX, event.clientY, now())) {
+        report(event.type, event.clientX, event.clientY);
       }
     };
 
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    window.addEventListener("mousemove", onMouse, { passive: true });
+    window.addEventListener("mousedown", onMouse);
+    window.addEventListener("mouseup", onMouse);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("mouseup", onMouseUp);
+      clearTimeout(timer);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("mousemove", onMouse);
+      window.removeEventListener("mousedown", onMouse);
+      window.removeEventListener("mouseup", onMouse);
     };
-  }, [status, record]);
+  }, [status, feedbackCaps]);
 
   return {
     status,
     statusLabel: STATUS_LABELS[status],
     sessionId,
-    keyboardCount,
-    mouseCount,
-    lastEvent,
+    ...display,
     session,
     start,
     stop,

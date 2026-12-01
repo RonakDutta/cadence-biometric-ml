@@ -81,13 +81,74 @@ const browserStorage =
     : null;
 
 export const sessionStore = createSessionStore(browserStorage);
+let sessionNotice = "";
+
+function tokenField(token, part, name) {
+  try {
+    const value = token.split(".")[part].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(value))[name];
+  } catch {
+    return undefined;
+  }
+}
+
+const syncChannel = typeof window !== "undefined" && typeof BroadcastChannel === "function"
+  ? new BroadcastChannel("cadence-session-v1") : null;
+
+if (syncChannel) {
+  syncChannel.onmessage = ({ data }) => {
+    const current = getAccessToken();
+    if (data?.kind === "logout" && typeof data.nonce === "string" && current
+      && tokenField(current, 0, "nonce") === data.nonce) {
+      logOut({ reason: "This session was signed out in another tab.", broadcast: false });
+    }
+  };
+}
+
+if (typeof window !== "undefined") {
+  let expiryTimer;
+  const checkExpiry = () => {
+    clearTimeout(expiryTimer);
+    const token = getAccessToken();
+    if (!token) return;
+    const expires = tokenField(token, 1, "exp");
+    if (!Number.isFinite(expires)) return;
+    const remaining = expires * 1000 - Date.now();
+    if (remaining <= 0) expireSession(token);
+    else expiryTimer = setTimeout(checkExpiry, Math.min(remaining, 2_147_000_000));
+  };
+  const unsubscribe = sessionStore.subscribe(checkExpiry);
+  window.addEventListener("focus", checkExpiry);
+  checkExpiry();
+  import.meta.hot?.dispose(() => {
+    unsubscribe();
+    window.removeEventListener("focus", checkExpiry);
+    clearTimeout(expiryTimer);
+    syncChannel?.close();
+  });
+}
 
 export function logIn(session) {
+  sessionNotice = "";
   sessionStore.logIn(session);
 }
 
-export function logOut() {
+export function logOut({ reason = "", broadcast = true } = {}) {
+  const token = getAccessToken();
+  const nonce = token && tokenField(token, 0, "nonce");
+  sessionNotice = reason;
   sessionStore.logOut();
+  if (broadcast && typeof nonce === "string") syncChannel?.postMessage({ kind: "logout", nonce });
+}
+
+export function expireSession(token) {
+  if (token && token === getAccessToken()) {
+    logOut({ reason: "Your session has ended. Sign in to continue." });
+  }
+}
+
+export function getSessionNotice() {
+  return sessionNotice;
 }
 
 export function getAccessToken() {

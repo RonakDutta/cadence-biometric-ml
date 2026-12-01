@@ -1,0 +1,36 @@
+{
+  "protocol": "historical-first-k-5-owner-split-seed-42",
+  "device": "cpu",
+  "threads": 2,
+  "actual_typist_overlap": "unknown",
+  "torch": "2.6.0+cpu",
+  "results": {
+    "exp01": {
+      "file": "kmt_multimodal_siamese.pth",
+      "sha256": "9f5595c902fd9e8cb6d3e6ae2944ea9e84314f5069a73213e589c5ee8b573d20",
+      "threshold": 0.6941732168197632,
+      "eer": 0.16000000000000003,
+      "auc": 0.91845,
+      "far": 0.23,
+      "frr": 0.09
+    },
+    "exp02": {
+      "file": "kmt_multimodal_siamese_exp02.pth",
+      "sha256": "2814dd54db998322bea25c19b96c70ef72530d42164ecdc56300d482115e1ffe",
+      "threshold": 0.704338788986206,
+      "eer": 0.1275,
+      "auc": 0.95705,
+      "far": 0.1,
+      "frr": 0.14
+    },
+    "exp03": {
+      "file": "kmt_multimodal_siamese_exp03_best.pth",
+      "sha256": "5956a6982b5f40123c7ccc6cf63377c8741cb494eff3eb4d92343f6e67c5ee38",
+      "threshold": 0.6172760128974915,
+      "eer": 0.07249999999999998,
+      "auc": 0.9759000000000001,
+      "far": 0.145,
+      "frr": 0.03
+    }
+  }
+}

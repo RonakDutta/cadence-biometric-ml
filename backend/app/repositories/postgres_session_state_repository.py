@@ -41,6 +41,7 @@ from backend.app.repositories.errors import (
     DatabaseUnavailableError,
 )
 from backend.app.repositories.postgres_profile_repository import (
+    iso_timestamp as _to_iso,
     is_unique_violation,
     raise_for_database_error,
 )
@@ -113,12 +114,6 @@ UPSERT_SUSPICIOUS_SQL = (
 # ---------------------------------------------------------------------------
 # Pure mapping helpers (fully unit-testable without a database)
 # ---------------------------------------------------------------------------
-
-
-def _to_iso(value: Any) -> str:
-    """Render a driver timestamp (or ISO string) as ISO-8601 text."""
-    iso = getattr(value, "isoformat", None)
-    return iso() if iso else str(value)
 
 
 def row_to_session_state(row: Tuple[Any, ...]) -> SessionVerificationState:

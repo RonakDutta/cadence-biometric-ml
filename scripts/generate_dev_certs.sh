@@ -56,13 +56,13 @@ if [ ! -f "$CA_KEY" ] || [ ! -f "$CA_CRT" ]; then
     echo ":: generating local development CA"
     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$CA_KEY"
     openssl req -x509 -new -key "$CA_KEY" -sha256 -days "$DAYS" \
-        -subj "/CN=Behavioral Biometric Authentication Dev CA" -out "$CA_CRT"
+        -subj "//CN=Behavioral Biometric Authentication Dev CA" -out "$CA_CRT"
 fi
 
 # ---- server certificate -----------------------------------------------------
 echo ":: generating server certificate (SAN: DNS:localhost + host names)"
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$SERVER_KEY"
-openssl req -new -key "$SERVER_KEY" -subj "/CN=localhost" -out "$SERVER_CSR"
+openssl req -new -key "$SERVER_KEY" -subj "//CN=localhost" -out "$SERVER_CSR"
 
 {
     echo "subjectAltName = @alt_names"
