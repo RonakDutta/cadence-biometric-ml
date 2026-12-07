@@ -93,6 +93,26 @@ WHERE id = %s
 
 SELECT_USER_EXISTS_SQL = "SELECT 1 FROM users WHERE username = %s"
 
+# DPoP replay protection. The primary key makes the claim atomic: of two
+# concurrent inserts of one digest, the second waits for the first to commit,
+# then conflicts. An expired row (its proof's nonce has expired) may be reused.
+CLAIM_DPOP_PROOF_SQL = """
+INSERT INTO dpop_proof_jtis (digest, expires_at) VALUES (%s, to_timestamp(%s))
+ON CONFLICT (digest) DO UPDATE SET expires_at = excluded.expires_at
+WHERE dpop_proof_jtis.expires_at <= clock_timestamp()
+RETURNING 1
+"""
+
+# Bounded, opportunistic retention: every PURGE_EVERY claims, delete up to
+# PURGE_BATCH expired rows. scripts/prune_expired.py does a full sweep.
+PURGE_DPOP_PROOFS_SQL = """
+DELETE FROM dpop_proof_jtis WHERE digest IN (
+    SELECT digest FROM dpop_proof_jtis WHERE expires_at <= clock_timestamp() LIMIT %s
+)
+"""
+PURGE_EVERY = 256
+PURGE_BATCH = 2000
+
 
 # ---------------------------------------------------------------------------
 # Pure mapping helpers (fully unit-testable without a database)
@@ -153,6 +173,7 @@ class PostgresUserRepository(UserRepository):
         self._pool_timeout = float(pool_timeout)
         self._pool: Any = None
         self._lock = threading.RLock()
+        self._proof_claims = 0
 
     @classmethod
     def from_settings(cls, settings: Any) -> "PostgresUserRepository":
@@ -276,6 +297,15 @@ class PostgresUserRepository(UserRepository):
 
         self._run(revoke)
 
+    def claim_dpop_proof(self, digest: bytes, expires_at: int) -> bool:
+        with self._lock:
+            self._proof_claims += 1
+            purge = self._proof_claims % PURGE_EVERY == 0
+        if purge:
+            self._run(lambda conn: conn.execute(PURGE_DPOP_PROOFS_SQL, (PURGE_BATCH,)))
+        row = self._run(lambda conn: conn.execute(CLAIM_DPOP_PROOF_SQL, (digest, expires_at)).fetchone())
+        return row is not None
+
     def contains_username(self, username: str) -> bool:
         row = self._run(
             lambda conn: conn.execute(SELECT_USER_EXISTS_SQL, (username,)).fetchone()
@@ -315,7 +345,9 @@ def _insert_values(conn: Any, values: Tuple[Any, ...]) -> None:
 
 
 __all__ = [
+    "CLAIM_DPOP_PROOF_SQL",
     "INSERT_USER_SQL",
+    "PURGE_DPOP_PROOFS_SQL",
     "PostgresUserRepository",
     "SELECT_USER_BY_ID_SQL",
     "SELECT_USER_BY_USERNAME_SQL",

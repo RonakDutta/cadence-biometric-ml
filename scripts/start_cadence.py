@@ -119,7 +119,7 @@ def main():
     api = "http://127.0.0.1:8019"
     environment = {**os.environ, "BBA_DATABASE_URL":
                    f"postgresql://postgres:{credentials['database']}@127.0.0.1:{port}/postgres",
-                   "BBA_ORIGIN": origin, "BBA_CORS_ORIGINS": origin,
+                   "BBA_ORIGIN": origin, "BBA_CORS_ORIGINS": origin, "BBA_API_ORIGIN": api,
                    "BBA_JWT_SECRET_KEY": credentials["jwt"], "BBA_PROFILE_KEY": credentials["profile"],
                    "VITE_API_BASE_URL": f"{api}/api/v1"}
     environment.setdefault("OMP_NUM_THREADS", "1")

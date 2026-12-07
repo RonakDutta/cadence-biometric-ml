@@ -20,6 +20,8 @@ const ERRORS = {
   session_step_up_required: "Confirm it's you with your passkey to continue.",
   fresh_evidence_required: "Confirm with your passkey to save.",
   timeout: "The server took too long to answer. Check your connection and try again.",
+  dpop_key_missing: "This session's security key is no longer available in this browser. Sign in again.",
+  dpop_unavailable: "This browser can't keep Cadence's session key. Sign in again with site storage allowed.",
 };
 
 export function errorMessage(error) {

@@ -13,12 +13,17 @@ not on detection outcomes.
 """
 import argparse
 import os
+from pathlib import Path
 import random
+import sys
 import time
 from uuid import uuid4
 
 import httpx
 from playwright.sync_api import expect, sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tests.dpop_testing import sign_in as dpop_sign_in  # noqa: E402
 
 OWNER = {"dwell": (90, 15), "gap": (150, 40), "pause": 60}
 OTHER = {"dwell": (45, 10), "gap": (320, 120), "pause": 15}
@@ -134,11 +139,11 @@ def main():
         else:
             print("   not restricted by scripted input (informational only)")
 
-        print("6. fail-closed: a token that never sends behavior cannot save")
+        print("6. fail-closed: a session that never sends behavior cannot save")
         with httpx.Client(base_url=args.api, timeout=10) as api:
-            token = api.post("/auth/login", json={"username": username, "password": password}).json()["access_token"]
-            response = api.post("/cadence/note", json={"note": "no evidence"},
-                                headers={"Authorization": "Bearer " + token})
+            # A second, scripted session with its own DPoP key: valid credentials, no behavior.
+            session = dpop_sign_in(api, username, password, path="/auth/login")
+            response = api.post("/cadence/note", json={"note": "no evidence"}, auth=session)
             print("   save without evidence ->", response.status_code, response.json()["error"]["code"])
             assert response.status_code == 403
 

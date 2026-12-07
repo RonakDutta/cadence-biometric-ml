@@ -1,4 +1,4 @@
-"""Delete expired Cadence records: tickets, rate limits, sessions, replay digests and old check scores."""
+"""Delete expired Cadence records: tickets, rate limits, sessions, replay digests, used DPoP proofs and old scores."""
 import argparse
 import os
 
@@ -7,6 +7,7 @@ import psycopg
 DELETIONS = {
     "revoked_sessions": "DELETE FROM revoked_auth_sessions WHERE expires_at <= now()",
     "tokens": "DELETE FROM browser_tokens WHERE expires_at <= now()",
+    "dpop_proofs": "DELETE FROM dpop_proof_jtis WHERE expires_at <= now()",
     "limits": "DELETE FROM browser_limits WHERE until_at <= now()",
     "live_sessions": "DELETE FROM browser_live_sessions WHERE expires_at <= now()",
     "takeover_runs": "DELETE FROM browser_takeover_runs WHERE started_at <= now() - interval '7 days'",

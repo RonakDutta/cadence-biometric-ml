@@ -24,6 +24,9 @@ function validate({ username, password, confirm }, registering) {
 }
 
 function accountError({ status, code }, registering) {
+  if (code === "dpop_unavailable") {
+    return "This browser can't keep Cadence's session key. Use an up-to-date browser with site storage allowed, then try again.";
+  }
   if (status === 401 && !registering) return "Username or password is incorrect.";
   if (status === 409 && registering) return "That username is taken. Choose another and try again.";
   if (status === 422) return "Check your details and try again.";
